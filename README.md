@@ -10,6 +10,8 @@ today. Thirty days later it checks back to see whether the dog is still home.
 It is live at [trystay.org](https://trystay.org) and running in a pilot with
 Austin Pets Alive, with 50+ pilot users so far.
 
+![Stay landing page at trystay.org](docs/trystay-landing.png)
+
 ## Why I built it
 
 28% of dog surrenders are driven by behavior issues, and most of those are
