@@ -4,7 +4,10 @@ import { fetchFollowupSession, logFunnelEvent, submitCheckinReply } from "../api
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
 
-/** Landing for the one-tap links in the day 7 email: /checkin/:sessionId?home=yes&score=4 */
+/**
+ * Landing for the one-tap links in the check-in emails:
+ * day 7 is /checkin/:sessionId?home=yes&score=4, day 30 is ?home=yes&day=30
+ */
 export default function CheckinReply() {
   const { sessionId } = useParams();
   const [params] = useSearchParams();
@@ -14,6 +17,8 @@ export default function CheckinReply() {
   const scoreRaw = Number(params.get("score"));
   const score =
     Number.isInteger(scoreRaw) && scoreRaw >= 1 && scoreRaw <= 5 ? scoreRaw : null;
+
+  const day = params.get("day") === "30" ? 30 : 7;
 
   const titleRef = useRef(null);
   const [dogName, setDogName] = useState("your dog");
@@ -50,6 +55,7 @@ export default function CheckinReply() {
           session_id: sessionId,
           dog_still_home: stillHome,
           improvement_score: score,
+          day,
         });
         if (!cancelled) setState("done");
       } catch {
@@ -59,7 +65,7 @@ export default function CheckinReply() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId, stillHome, score]);
+  }, [sessionId, stillHome, score, day]);
 
   useEffect(() => {
     const el = titleRef.current;

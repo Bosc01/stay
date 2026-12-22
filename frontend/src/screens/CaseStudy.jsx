@@ -26,7 +26,7 @@ const SECTIONS = [
   {
     heading: "Stack",
     body:
-      "React and Vite on Vercel. FastAPI on Render. Supabase for session persistence. Anthropic Claude API for triage and follow-up questions. Resend for email follow-ups. Built and deployed solo over roughly 6 weeks while in school full time.",
+      "React and Vite on Vercel. FastAPI on Railway. Supabase for session persistence. Anthropic Claude API for triage and follow-up questions. Resend for email follow-ups. Built and deployed solo over roughly 6 weeks while in school full time.",
   },
 ];
 

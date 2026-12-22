@@ -28,8 +28,8 @@ help.
    severity, the likely root cause, a first step, a plan for the week, and an
    escalation flag. A response that fails validation is logged and rejected
    instead of being shown to the owner.
-4. The owner sees the result, can ask follow-up questions, and gets weekly
-   check-ins plus a 30-day follow-up email.
+4. The owner sees the result and can ask follow-up questions. If they leave an
+   email, they get a check-in after 7 days and another after 30.
 
 Some cases should never get home advice first. If the intake mentions a bite
 that broke skin, a child involved, or an owner who is afraid of their dog, the
@@ -82,7 +82,10 @@ is checked by the eval harness below.
 ## What we measure
 
 The one number that matters is the share of owners whose dog is still home
-30 days after their first triage.
+30 days after their first triage. The 30-day email asks exactly that, and
+`backend/scripts/pilot_metrics.py` reports the answer next to the number of
+replies, because owners who reply may differ from owners who do not. How the
+check-ins run: [docs/check-ins.md](docs/check-ins.md).
 
 ## Run it locally
 
