@@ -1,12 +1,13 @@
 from fastapi import APIRouter, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import ShelterInquiryCreate
+from ratelimit import limited
 
 router = APIRouter(prefix="/shelter", tags=["shelter"])
 
 
-@router.post("/inquiry")
+@router.post("/inquiry", dependencies=[limited("inquiry")])
 def create_shelter_inquiry(body: ShelterInquiryCreate):
     try:
         res = (
@@ -29,7 +30,7 @@ def create_shelter_inquiry(body: ShelterInquiryCreate):
                 status_code=503,
                 detail="Shelter inquiries table not configured. Run shelter_inquiries.sql in Supabase.",
             )
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=500, detail="Insert failed")

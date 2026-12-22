@@ -12,7 +12,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException, Query, Response
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import OutreachUpdate, ReviewImport
 from routes.events import funnel_summary, utc_date
 from tasks.checkin import send_7day_checkins, send_30day_checkins
@@ -371,7 +371,7 @@ def list_outreach_targets(
             query = query.eq("status", status.strip().lower())
         res = query.execute()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     return {"targets": list(res.data or [])}
 
@@ -399,7 +399,7 @@ def update_outreach_target(
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=404, detail="Target not found")
@@ -568,7 +568,7 @@ def review_sample(x_admin_password: str | None = Header(None)):
             or []
         ) if picked else []
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     filename = f"stay-review-sample-{datetime.now(timezone.utc).date().isoformat()}.csv"
     return Response(
@@ -621,6 +621,6 @@ def import_reviews(body: ReviewImport, x_admin_password: str | None = Header(Non
                 to_save, on_conflict="session_id,reviewer"
             ).execute()
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     return {"saved": len(to_save), "errors": errors}
