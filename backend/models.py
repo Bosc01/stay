@@ -1,3 +1,4 @@
+import json
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
@@ -55,7 +56,9 @@ class TriageWithSession(TriageResult):
 
 class FollowUpRequest(BaseModel):
     session_id: str
-    email: str | None = Field(default=None, max_length=320)
+    email: str | None = Field(
+        default=None, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
     dog_still_home: bool | None = None
     improvement_score: int | None = None
 
@@ -124,6 +127,14 @@ class FollowupQuestionRequest(BaseModel):
     session_id: str
     question: str = Field(..., min_length=1, max_length=3000)
     original_triage: dict
+
+    @field_validator("original_triage")
+    @classmethod
+    def cap_original_triage(cls, v: dict) -> dict:
+        # The browser sends it and it goes to the model, so its size is a cost.
+        if len(json.dumps(v)) > 20_000:
+            raise ValueError("original_triage is too large")
+        return v
 
 
 class AskRequest(BaseModel):
