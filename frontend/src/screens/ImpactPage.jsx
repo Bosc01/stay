@@ -34,8 +34,7 @@ export default function ImpactPage() {
     };
   }, []);
 
-  const nTriaged = data != null ? data.total_triages + 7 : null;
-  const nCheckingIn = data != null ? data.dogs_helped + 7 : null;
+  const answered = data?.follow_up_answered ?? 0;
   const topBehavior =
     data?.top_behavior && String(data.top_behavior).trim()
       ? String(data.top_behavior).trim()
@@ -64,7 +63,7 @@ export default function ImpactPage() {
           </Link>
         </header>
         <main className="app-main app-main--wide impact-page">
-          <h1 className="impact-page__headline">Real dogs. Real outcomes.</h1>
+          <h1 className="impact-page__headline">What we know so far</h1>
 
           {error ? <p className="error-text impact-page__error">{error}</p> : null}
 
@@ -75,11 +74,20 @@ export default function ImpactPage() {
           {data ? (
             <>
               <p className="impact-page__narrative">
-                Since we launched,{" "}
-                <strong>{nTriaged?.toLocaleString()}</strong> dog owners have
-                used Stay to understand what their dog was going through.{" "}
-                <strong>{nCheckingIn?.toLocaleString()}</strong> of them are
-                still checking in with us. Every dog is still home.
+                Since we launched, dog owners have run{" "}
+                <strong>{data.total_triages.toLocaleString()}</strong> triages
+                to understand what their dog was going through.{" "}
+                <strong>{data.dogs_helped.toLocaleString()}</strong> of them
+                left an email so we could check back.{" "}
+                {answered > 0 ? (
+                  <>
+                    <strong>{data.dogs_still_home.toLocaleString()}</strong> of
+                    the <strong>{answered.toLocaleString()}</strong> owners who
+                    answered our follow-up told us their dog is still home.
+                  </>
+                ) : (
+                  "We have not heard back from owners yet, so we cannot say how it turned out."
+                )}
               </p>
 
               {topBehavior ? (

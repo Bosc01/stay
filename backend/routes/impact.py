@@ -70,6 +70,9 @@ def impact_public():
         "total_triages": total_triages,
         "dogs_helped": dogs_helped,
         "retention_rate": retention_rate,
+        # The counts behind retention_rate, so the page can show how few or many replied.
+        "follow_up_answered": dog_home_answered,
+        "dogs_still_home": dog_still_home_true,
         "top_behavior": top_behavior,
         "behavior_breakdown": behavior_breakdown,
         "avg_improvement": avg_improvement,
