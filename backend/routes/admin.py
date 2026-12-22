@@ -8,13 +8,14 @@ import secrets
 import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Header, HTTPException, Query, Response
 
 from db import get_supabase
 from models import OutreachUpdate, ReviewImport
 from routes.events import funnel_summary, utc_date
-from tasks.checkin import send_7day_checkins
+from tasks.checkin import send_7day_checkins, send_30day_checkins
 
 logger = logging.getLogger(__name__)
 
@@ -195,15 +196,17 @@ def _created_at_date_utc(value) -> str | None:
 @router.post("/send-checkins")
 def admin_send_checkins(
     dry_run: bool = Query(False),
+    day: Literal["7", "30"] = Query("7"),
     x_admin_password: str | None = Header(None),
 ):
-    """Manually trigger 7-day follow-up emails (due rows only).
+    """Manually trigger the 7-day or 30-day follow-up emails (due rows only).
 
     POST because it sends real email, and link prefetchers and crawlers
     follow GETs.
     """
     _require_admin(x_admin_password)
-    return send_7day_checkins(dry_run=dry_run)
+    send = send_30day_checkins if day == "30" else send_7day_checkins
+    return send(dry_run=dry_run)
 
 
 @router.get("/stats")

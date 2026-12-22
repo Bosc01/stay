@@ -139,3 +139,83 @@ def test_dry_run_sends_nothing(monkeypatch):
     assert out["ok"] and out["dry_run"] and out["sent"] == 1, out
     assert fake.updates == [], "dry run must not write"
 
+
+
+# ---- Day 30 ----
+
+
+def test_30_day_email_copy():
+    msg = checkin.build_30day_email("abc-123", "O'Malley <b>")
+
+    blob = msg["subject"] + msg["html"] + msg["text"]
+    assert not any(dash in blob for dash in (chr(0x2014), chr(0x2013)))
+    for suffix in ("?home=yes&day=30", "?home=no&day=30"):
+        url = f"{checkin.SITE_URL}/checkin/abc-123{suffix}"
+        assert url in msg["text"] and url.replace("&", "&amp;") in msg["html"]
+    assert msg["html"].count("<a href=") == 2
+    assert "<b>" not in msg["html"], "the dog's name must be escaped"
+
+
+class RecordingQuery(FakeQuery):
+    def __init__(self, rows, updates, calls):
+        super().__init__(rows, updates)
+        self._calls = calls
+
+    def __getattr__(self, name):
+        return lambda *a, **k: (self._calls.append((name, *a)), self)[1]
+
+
+def test_30_day_run_uses_its_own_columns_and_skips_owners_from_long_ago(monkeypatch):
+    fake, calls = FakeSupabase([dict(ROW)]), []
+    fake.table = lambda _name: RecordingQuery(fake.rows, fake.updates, calls)
+    monkeypatch.setattr(checkin, "get_supabase", lambda: fake)
+    sent = []
+
+    class Ok:
+        @staticmethod
+        def send(payload):
+            sent.append(payload)
+            return {"id": "email_1"}
+
+    monkeypatch.setattr(checkin, "resend", type("R", (), {"api_key": "test", "Emails": Ok})())
+
+    out = checkin.send_30day_checkins()
+    assert out["sent"] == 1 and sent[0]["subject"] == "Is Rosie still home?"
+    assert fake.updates == [{"follow_up_30_day_sent": True}]
+    due, oldest = (next(c[2] for c in calls if c[0] == op and c[1] == "follow_up_send_at") for op in ("lte", "gte"))
+    late = checkin.datetime.fromisoformat(due) - checkin.datetime.fromisoformat(oldest)
+    assert late == checkin.MAX_LATE_30_DAY
+
+
+@pytest.mark.parametrize(
+    "body, expected",
+    [
+        ({"dog_still_home": True, "day": 30}, {"dog_still_home_30_day": True}),
+        ({"dog_still_home": False}, {"followed_up": True, "dog_still_home": False}),
+    ],
+)
+def test_each_check_in_writes_only_its_own_answer(client, monkeypatch, body, expected):
+    import routes.followup as followup
+
+    fake = FakeSupabase([])
+    monkeypatch.setattr(followup, "get_supabase", lambda: fake)
+    assert client.post("/checkin", json={"session_id": "abc-123", **body}).status_code == 200
+    written = {k: v for k, v in fake.updates[0].items() if k != "answered_30_day_at"}
+    assert written == expected
+    assert ("answered_30_day_at" in fake.updates[0]) == (body.get("day") == 30)
+
+
+def test_a_day_30_check_in_needs_the_home_answer(client):
+    res = client.post("/checkin", json={"session_id": "abc-123", "improvement_score": 3, "day": 30})
+    assert res.status_code == 422
+
+
+def test_admin_can_dry_run_the_30_day_email(client, monkeypatch):
+    import routes.admin as admin
+
+    monkeypatch.setattr(admin, "send_30day_checkins", lambda dry_run: {"which": 30, "dry_run": dry_run})
+    monkeypatch.setattr(admin, "send_7day_checkins", lambda dry_run: {"which": 7, "dry_run": dry_run})
+    headers = {"X-Admin-Password": "test-admin-password"}
+    assert client.post("/admin/send-checkins?day=30&dry_run=true", headers=headers).json() == {"which": 30, "dry_run": True}
+    assert client.post("/admin/send-checkins", headers=headers).json() == {"which": 7, "dry_run": False}
+    assert client.post("/admin/send-checkins?day=12", headers=headers).status_code == 422

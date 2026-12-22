@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
@@ -64,9 +64,13 @@ class CheckInRequest(BaseModel):
     session_id: str
     improvement_score: int | None = Field(default=None, ge=1, le=5)
     dog_still_home: bool | None = None
+    # Which email the answer came from. The day 30 email asks only one question.
+    day: Literal[7, 30] = 7
 
     @model_validator(mode="after")
     def at_least_one_answer(self):
+        if self.day == 30 and self.dog_still_home is None:
+            raise ValueError("send dog_still_home with a day 30 check-in")
         if self.improvement_score is None and self.dog_still_home is None:
             raise ValueError("send improvement_score and/or dog_still_home")
         return self

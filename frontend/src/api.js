@@ -107,13 +107,14 @@ export async function fetchFollowupSession(sessionId) {
   return res.json();
 }
 
-/** Records a one-tap answer from the day 7 check-in email. */
+/** Records a one-tap answer from the day 7 or day 30 check-in email. */
 export async function submitCheckinReply({
   session_id,
   dog_still_home,
   improvement_score,
+  day = 7,
 }) {
-  const body = { session_id };
+  const body = { session_id, day };
   if (dog_still_home !== null && dog_still_home !== undefined) {
     body.dog_still_home = dog_still_home;
   }
