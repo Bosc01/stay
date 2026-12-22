@@ -63,12 +63,6 @@ export default function TriageResult({
   }, [result, sessionIdProp]);
 
   useEffect(() => {
-    if (!result) return;
-    const data = result;
-    console.log("Triage response:", data);
-  }, [result]);
-
-  useEffect(() => {
     if (hasSessionId) rememberProfileSession(sessionId);
   }, [hasSessionId, sessionId]);
 

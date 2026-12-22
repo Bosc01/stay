@@ -100,7 +100,8 @@ def run_triage(
             messages=[{"role": "user", "content": json.dumps(intake.model_dump(), indent=2)}],
         )
     except anthropic.APIError as e:
-        raise HTTPException(status_code=502, detail=f"Claude API error: {e}")
+        logger.error("triage call failed: %s", e)
+        raise HTTPException(status_code=502, detail="Triage is not available right now. Please try again.")
 
     # Cache reads cost about a tenth of base input price. If read stays 0 across
     # requests, the cached prefix is being invalidated or is under the model's

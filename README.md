@@ -39,7 +39,7 @@ is checked by the eval harness below.
 
 ## Engineering notes
 
-- **Tests and CI.** 139 backend tests run on every push and pull request,
+- **Tests and CI.** 154 backend tests run on every push and pull request,
   alongside a frontend build. The suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
@@ -115,7 +115,7 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 139 tests, no API calls
+pytest                                   # 154 tests, no API calls
 cd backend && python -m evals.runner     # live evals, one API call per case
 python -m evals.runner --safety          # safety-critical cases only
 ```

@@ -8,8 +8,9 @@ import anthropic
 import resend
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import CheckInRequest, FollowUpRequest, WeeklyCheckInRequest
+from ratelimit import limited
 from routes.events import log_event
 from routes.profile import PUBLIC_SESSION_COLUMNS, public_session
 
@@ -95,7 +96,7 @@ def _generate_revised_first_step(
         return None
 
 
-@router.post("/followup")
+@router.post("/followup", dependencies=[limited("followup")])
 def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
     update_data: dict = {}
     response_extra: dict = {}
@@ -219,7 +220,7 @@ def week1_checkin(req: CheckInRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not result.data:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -227,7 +228,7 @@ def week1_checkin(req: CheckInRequest):
     return {"status": "ok"}
 
 
-@router.post("/checkin/weekly")
+@router.post("/checkin/weekly", dependencies=[limited("weekly")])
 def weekly_checkin(req: WeeklyCheckInRequest):
     try:
         session_row = (
@@ -238,7 +239,7 @@ def weekly_checkin(req: WeeklyCheckInRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not session_row.data:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -279,7 +280,7 @@ def weekly_checkin(req: WeeklyCheckInRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     return {
         "status": "ok",
@@ -299,7 +300,7 @@ def get_followup(session_id: str):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not result.data:
         raise HTTPException(status_code=404, detail="Session not found")

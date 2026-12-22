@@ -1,7 +1,12 @@
+import logging
+
 import anthropic
 from fastapi import APIRouter, HTTPException
 
 from models import AskRequest
+from ratelimit import limited
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 client = anthropic.Anthropic()
@@ -15,7 +20,7 @@ SYSTEM_PROMPT = (
 )
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[limited("ask")])
 def ask(req: AskRequest):
     try:
         response = client.messages.create(
@@ -27,6 +32,7 @@ def ask(req: AskRequest):
         )
         answer_text = response.content[0].text.strip()
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Claude API error: {e}")
+        logger.error("ask failed: %s", e)
+        raise HTTPException(status_code=502, detail="Could not get an answer right now.")
 
     return {"answer": answer_text}

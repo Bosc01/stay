@@ -75,7 +75,6 @@ export default function Question3({
       if (!payload.prior_training) delete payload.prior_training;
 
       const res = await submitTriage(payload);
-      console.log("submitTriage response:", res);
 
       const finalSessionId = res.session_id || crypto.randomUUID();
       setResult({ ...res, session_id: finalSessionId });

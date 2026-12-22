@@ -5,7 +5,7 @@ severity is filterable, output carries timestamps, and a noisy path can be
 turned down without editing code. Set LOG_LEVEL=DEBUG for verbose local runs.
 
 Owner data stays out of logs at INFO. Intake text, the dog's name, and model
-output are the owner's, and Railway retains stdout. Detail that helps debugging
+output are the owner's, and the host retains stdout. Detail that helps debugging
 is logged when something actually fails, not on every healthy request.
 """
 

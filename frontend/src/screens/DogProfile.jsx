@@ -80,7 +80,6 @@ export default function DogProfile() {
         (row.dog_name || row.intake?.dog_name || "").trim()
       );
       setJournalEntries(journalRes.entries || []);
-      console.log("DogProfile journal entries:", journalRes.entries || []);
 
       const stored = getProfileSessionIds();
       const idSet = new Set([sessionId, ...stored]);
