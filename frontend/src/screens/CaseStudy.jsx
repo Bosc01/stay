@@ -19,14 +19,14 @@ const SECTIONS = [
       "The severity system is not cosmetic. A red classification overrides the standard result and tells the owner to contact a professional directly. The app does not try to handle cases it should not handle. That boundary was a deliberate product safety decision, not a technical limitation.",
   },
   {
-    heading: "What the data shows",
+    heading: "Where the pilot stands",
     body:
-      "58% of cases classified as yellow, owners who needed support but not an emergency intervention. Fear-based reactivity accounts for 58% of all presenting issues, consistent with what shelter intake data shows nationally. The pilot is early and ongoing. Distribution started through dog owner communities in June 2026.",
+      "The pilot is early and ongoing. Distribution started through dog owner communities in June 2026. Results will be added here once they are counted from the stored triages and owner replies.",
   },
   {
     heading: "Stack",
     body:
-      "React and Vite on Vercel. FastAPI on Railway. Supabase for session persistence. Anthropic Claude API for triage and follow-up questions. Resend for email follow-ups. Built and deployed solo over roughly 6 weeks while in school full time.",
+      "React and Vite on Vercel. FastAPI on Render. Supabase for session persistence. Anthropic Claude API for triage and follow-up questions. Resend for email follow-ups. Built and deployed solo over roughly 6 weeks while in school full time.",
   },
 ];
 
