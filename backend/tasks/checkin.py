@@ -32,9 +32,9 @@ ANSWERS_30_DAY = [
     ("No, {name} is not with me anymore", "no"),
 ]
 
-# An owner whose day 30 passed longer ago than this is skipped, so the first run does
-# not send "it has been a month" to people who wrote in long before.
-MAX_LATE_30_DAY = timedelta(days=14)
+# An owner whose check-in came due longer ago than this is skipped, so a run after a
+# long pause does not send "it has been a week" to people who wrote in months before.
+MAX_LATE = timedelta(days=14)
 
 
 def _dog_name(row: dict) -> str:
@@ -105,14 +105,16 @@ def build_30day_email(session_id: str, name: str) -> dict:
 
 
 def send_7day_checkins(dry_run: bool = False) -> dict:
-    """Send the 7-day email to every session that is due."""
-    return _send_due("follow_up_7_day_at", "follow_up_sent", build_checkin_email, dry_run)
+    """Send the 7-day email to every session that came due in the last two weeks."""
+    return _send_due(
+        "follow_up_7_day_at", "follow_up_sent", build_checkin_email, dry_run, MAX_LATE
+    )
 
 
 def send_30day_checkins(dry_run: bool = False) -> dict:
     """Send the 30-day email to every session that came due in the last two weeks."""
     return _send_due(
-        "follow_up_send_at", "follow_up_30_day_sent", build_30day_email, dry_run, MAX_LATE_30_DAY
+        "follow_up_send_at", "follow_up_30_day_sent", build_30day_email, dry_run, MAX_LATE
     )
 
 
@@ -121,14 +123,14 @@ def _send_due(
     sent_column: str,
     build_email,
     dry_run: bool,
-    max_late: timedelta | None = None,
+    max_late: timedelta,
 ) -> dict:
     """
     Find triage_sessions whose due_column has passed, send via Resend, set sent_column.
 
     sent_column is only written after Resend confirms the send, so a failure
-    leaves the row due rather than silently marking it done. With max_late, rows that
-    came due longer ago than that are left alone.
+    leaves the row due rather than silently marking it done. Rows that came due longer
+    ago than max_late are left alone.
     With dry_run, payloads are logged and nothing is sent or written.
     """
     if not dry_run:
@@ -155,10 +157,9 @@ def _send_due(
                 .not_.is_("email", "null")
                 .not_.is_(due_column, "null")
                 .lte(due_column, now.isoformat())
+                .gte(due_column, (now - max_late).isoformat())
                 .eq(sent_column, False)
             )
-            if max_late is not None:
-                query = query.gte(due_column, (now - max_late).isoformat())
             res = query.limit(PAGE_SIZE).execute()
         except Exception as e:
             return {
