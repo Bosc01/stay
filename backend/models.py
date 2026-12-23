@@ -144,7 +144,7 @@ class AskRequest(BaseModel):
 class ShelterInquiryCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     shelter_name: str = Field(..., min_length=1, max_length=200)
-    email: str = Field(..., min_length=3, max_length=320)
+    email: str = Field(..., max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     role: str | None = Field(default=None, max_length=200)
 
 
