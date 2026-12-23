@@ -184,7 +184,18 @@ def test_30_day_run_uses_its_own_columns_and_skips_owners_from_long_ago(monkeypa
     assert fake.updates == [{"follow_up_30_day_sent": True}]
     due, oldest = (next(c[2] for c in calls if c[0] == op and c[1] == "follow_up_send_at") for op in ("lte", "gte"))
     late = checkin.datetime.fromisoformat(due) - checkin.datetime.fromisoformat(oldest)
-    assert late == checkin.MAX_LATE_30_DAY
+    assert late == checkin.MAX_LATE
+
+
+def test_7_day_run_skips_owners_from_long_ago(monkeypatch):
+    fake, calls = FakeSupabase([]), []
+    fake.table = lambda _name: RecordingQuery(fake.rows, fake.updates, calls)
+    monkeypatch.setattr(checkin, "get_supabase", lambda: fake)
+
+    assert checkin.send_7day_checkins(dry_run=True)["sent"] == 0
+    due, oldest = (next(c[2] for c in calls if c[0] == op and c[1] == "follow_up_7_day_at") for op in ("lte", "gte"))
+    late = checkin.datetime.fromisoformat(due) - checkin.datetime.fromisoformat(oldest)
+    assert late == checkin.MAX_LATE
 
 
 @pytest.mark.parametrize(
