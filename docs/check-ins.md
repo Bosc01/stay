@@ -21,7 +21,7 @@ The day 30 answer has its own column so that it never overwrites the day 7 one.
 
 4. Run the same command without `dry_run=true`, once a day. Leave out `day=30` for the day 7 email.
 
-Only owners who came due in the last 14 days get the day 30 email, so the first run does not write to people from months ago. An email is marked sent only after Resend confirms it.
+Only owners who came due in the last 14 days get either email, so a run after a long pause does not write to people from months ago. An email is marked sent only after Resend confirms it.
 
 ## Read the numbers
 
