@@ -19,9 +19,9 @@ const SECTIONS = [
       "The severity system is not cosmetic. A red classification overrides the standard result and tells the owner to contact a professional directly. The app does not try to handle cases it should not handle. That boundary was a deliberate product safety decision, not a technical limitation.",
   },
   {
-    heading: "Where the pilot stands",
+    heading: "Where it stands",
     body:
-      "The pilot is early and ongoing. Distribution started through dog owner communities in June 2026. Results will be added here once they are counted from the stored triages and owner replies.",
+      "Stay is live and early, and no shelter partner has signed on yet. Distribution started through dog owner communities in June 2026. Results will be added here once they are counted from the stored triages and owner replies.",
   },
   {
     heading: "Stack",
