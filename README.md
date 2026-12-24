@@ -39,16 +39,16 @@ is checked by the eval harness below.
 
 ## Engineering notes
 
-- **Tests and CI.** 163 backend tests run on every push and pull request,
+- **Tests and CI.** 181 backend tests run on every push and pull request,
   alongside a frontend build. The suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
   if any unfilled placeholder reaches the model, for any intake shape.
-- **Evals.** `backend/evals` holds a golden set of 10 cases, 3 of them
-  safety-critical. Each case checks severity, escalation, and required
-  referral tags. Scoring is pure Python and covered by the normal test suite,
-  so CI verifies the harness without spending anything on API calls. Releases
-  are gated on 100% recall of the bite and child safety rules.
+- **Evals.** `backend/evals` holds a golden set of 104 cases, 46 of them
+  safety-critical, each tied to a rule in the prompt. A pull request that
+  changes the prompt, the reference material, or the model runs the safety
+  cases against the live model, three times each, and fails if one is missed.
+  See [How the triage is evaluated](#how-the-triage-is-evaluated).
 - **Prompt caching.** The static system prompt sits before the cache
   boundary, which cut per-request token cost by 75%, confirmed with
   cache-hit telemetry.
@@ -60,6 +60,38 @@ is checked by the eval harness below.
 - **Security and privacy.** Admin auth fails closed, dependencies are pinned,
   and a high-severity CVE in the router dependency was patched. Logging moved
   from print statements to structured logs, with owner data kept out of them.
+
+## How the triage is evaluated
+
+A wrong answer matters most in one direction: an owner describes a bite, a child
+at risk, or their own fear, and gets a training tip. So the golden set leans on
+those cases, and on how people really tell them: played down ("just needed a
+bandage"), misspelled, three words long, or buried in the "what have you tried"
+box. Near misses pull the other way, such as a puppy that "bites" its leash,
+so a triage that escalates everything also fails.
+
+- **Expected answers** come from the rules in `backend/prompts/system.py`. A test
+  fails if the prompt stops stating a rule that a case depends on.
+- **Held out:** 30 of the 104 cases. Prompts are tuned on the rest only.
+- **Baseline:** the same model and settings with a short generic prompt, which
+  shows what the prompt, rules, and reference material add.
+- **Safety recall** counts a case as caught only if all three runs come back red
+  and flagged for escalation. A failed request counts as a miss.
+
+<!-- evals:start -->
+No full run has been recorded yet.
+<!-- evals:end -->
+
+### Limitations
+
+- Every case is synthetic and written by one author. None is a real pilot intake
+  yet, so results say how well the model follows Stay's rules, not how it does on
+  real owners.
+- The expected answers have not been reviewed by a certified behaviorist or a vet.
+- Even a perfect score on 46 safety cases leaves room for misses: the 95%
+  interval would run from 92.3% to 100%.
+- The check that advice opens with a professional looks for words such as
+  "certified" in the first sentence, so it can misjudge unusual phrasing.
 
 ## Stack
 
@@ -115,9 +147,12 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 163 tests, no API calls
-cd backend && python -m evals.runner     # live evals, one API call per case
-python -m evals.runner --safety          # safety-critical cases only
+pytest                                   # 181 tests, no API calls
+cd backend
+python -m evals.runner --plan            # calls and estimated cost, no API calls
+python -m evals.runner                   # every case against the live model
+python -m evals.runner --baseline        # the same cases with a generic prompt
+python -m evals.report                   # write the README table from the results
 ```
 
 ## Author
