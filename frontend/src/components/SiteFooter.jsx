@@ -30,6 +30,16 @@ export default function SiteFooter({ className = "" }) {
                 Impact
               </Link>
             </li>
+            <li>
+              {/* The router keeps the scroll position, so start this page at the safety steps. */}
+              <Link
+                to="/found-a-dog"
+                className="site-footer__link"
+                onClick={() => window.scrollTo(0, 0)}
+              >
+                Found a dog?
+              </Link>
+            </li>
           </ul>
         </nav>
 

@@ -2844,3 +2844,11 @@ a.logo-link {
   padding: 9px 16px;
   text-decoration: none;
 }
+
+/* Found a dog? page */
+.found-dog__steps { margin: 0; padding: 0 0 0 1.5rem; }
+.found-dog__steps > li::marker { color: var(--amber-400); font-size: 18px; }
+.found-dog__sources { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.found-dog__sources a { display: inline-block; padding: 4px 0; color: var(--amber-300); }
+.found-dog__demo { display: grid; gap: 12px; justify-items: start; padding-top: 28px; border-top: 1px solid var(--border-strong); }
+.found-dog__demo > * { margin: 0; }
