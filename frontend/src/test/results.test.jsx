@@ -5,6 +5,11 @@ import { button, goToQuestion1, renderApp, submitTriage } from "./helpers.jsx";
 
 const heading = (name) => screen.getByRole("heading", { level: 1, name });
 
+/** Waits for the green result. Typing before focus settles would lose letters. */
+async function greenResult() {
+  await waitFor(() => expect(heading("Barking at the window")).toHaveFocus());
+}
+
 test("focus follows the owner from screen to screen", async () => {
   answer("POST /triage", greenTriage);
   const user = renderApp();
@@ -26,7 +31,8 @@ test("focus follows the owner from screen to screen", async () => {
   await user.click(button("← Back"));
   await submitTriage(user);
   const result = await screen.findByRole("heading", { name: "Barking at the window" });
-  expect(result).toHaveFocus();
+  // Focus moves in an effect, which can run just after the text appears.
+  await waitFor(() => expect(result).toHaveFocus());
   // The severity badge sits above the heading, so it has to be read with it.
   expect(result).toHaveAccessibleDescription("Low Concern");
   expect(document.title).toBe("Your result - Stay");
@@ -55,7 +61,9 @@ test("a red result puts a professional first and hides the home advice", async (
   const gate = await screen.findByRole("alertdialog", {
     name: "Bruno needs professional support before anything else.",
   });
-  expect(heading(/Bruno needs professional support/)).toHaveFocus();
+  await waitFor(() =>
+    expect(heading(/Bruno needs professional support/)).toHaveFocus()
+  );
   expect(gate).toHaveAccessibleDescription(/contact a certified professional/);
   expect(screen.queryByText(redTriage.first_step)).not.toBeInTheDocument();
 
@@ -74,8 +82,9 @@ test("the follow-up question announces its error and its answer", async () => {
   answerWithError("POST /followup-question", "The service is busy.");
   const user = renderApp();
   await submitTriage(user);
+  await greenResult();
 
-  const box = await screen.findByRole("textbox", {
+  const box = screen.getByRole("textbox", {
     name: "Have a specific question about Bruno's situation?",
   });
   await user.type(box, "How long will it take?{Enter}");
@@ -93,9 +102,10 @@ test("the email box has a label and focus moves to the confirmation", async () =
   answerWithError("POST /followup", "The service is busy.");
   const user = renderApp();
   await submitTriage(user);
+  await greenResult();
 
   await user.type(
-    await screen.findByRole("textbox", { name: "Your email address" }),
+    screen.getByRole("textbox", { name: "Your email address" }),
     "owner@example.com"
   );
   await user.click(button("Sign up"));
@@ -103,5 +113,6 @@ test("the email box has a label and focus moves to the confirmation", async () =
 
   answer("POST /followup", { ok: true });
   await user.click(button("Sign up"));
-  expect(await screen.findByText("We'll check in on Bruno in 7 days.")).toHaveFocus();
+  const saved = await screen.findByText("We'll check in on Bruno in 7 days.");
+  await waitFor(() => expect(saved).toHaveFocus());
 });

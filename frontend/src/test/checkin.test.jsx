@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, test } from "vitest";
@@ -43,6 +43,7 @@ test("the one tap reply from an email confirms the answer", async () => {
   answer("POST /checkin", { ok: true });
   open(`/checkin/${SESSION_ID}?home=yes&score=4`);
 
-  expect(await screen.findByRole("heading", { level: 1, name: /Thank you/ })).toHaveFocus();
+  const thanks = await screen.findByRole("heading", { level: 1, name: /Thank you/ });
+  await waitFor(() => expect(thanks).toHaveFocus());
   await expectNoAxeViolations();
 });

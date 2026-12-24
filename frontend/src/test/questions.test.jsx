@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { answer, errorResponse } from "./fakeApi.js";
 import {
@@ -129,5 +129,6 @@ test("a failed triage is announced and focus goes back to the button", async () 
   fail(errorResponse("The service is busy."));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("The service is busy.");
-  expect(button("See what's going on")).toHaveFocus();
+  // Focus moves in an effect, which can run just after the text appears.
+  await waitFor(() => expect(button("See what's going on")).toHaveFocus());
 });
