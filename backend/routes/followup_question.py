@@ -1,17 +1,16 @@
 import logging
 import json
 
-import anthropic
 from fastapi import APIRouter, HTTPException
 
 from db import database_error, get_supabase
+from llm import MODEL, client
 from models import FollowupQuestionRequest
 from ratelimit import limited
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-client = anthropic.Anthropic()
 
 
 @router.post("/followup-question", dependencies=[limited("followup-question")])
@@ -52,7 +51,7 @@ def followup_question(req: FollowupQuestionRequest):
 
     try:
         response = client.messages.create(
-            model="claude-sonnet-5",
+            model=MODEL,
             max_tokens=450,
             thinking={"type": "disabled"},
             messages=[{"role": "user", "content": json.dumps(prompt, indent=2)}],

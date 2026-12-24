@@ -1,15 +1,14 @@
 import logging
 
-import anthropic
 from fastapi import APIRouter, HTTPException
 
+from llm import MODEL, client
 from models import AskRequest
 from ratelimit import limited
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-client = anthropic.Anthropic()
 
 SYSTEM_PROMPT = (
     "You are a knowledgeable dog behavior assistant. The owner has come "
@@ -24,7 +23,7 @@ SYSTEM_PROMPT = (
 def ask(req: AskRequest):
     try:
         response = client.messages.create(
-            model="claude-sonnet-5",
+            model=MODEL,
             max_tokens=500,
             thinking={"type": "disabled"},
             system=SYSTEM_PROMPT,

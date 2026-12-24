@@ -4,11 +4,11 @@ import os
 from datetime import datetime, timedelta, timezone
 from html import escape
 
-import anthropic
 import resend
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from db import database_error, get_supabase
+from llm import MODEL, client
 from models import CheckInRequest, FollowUpRequest, WeeklyCheckInRequest
 from ratelimit import limited
 from routes.events import log_event
@@ -17,7 +17,6 @@ from routes.profile import PUBLIC_SESSION_COLUMNS, public_session
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-_claude = anthropic.Anthropic()
 
 
 def _ensure_follow_up_7_day_at(session_id: str) -> None:
@@ -79,8 +78,8 @@ def _generate_revised_first_step(
         "week1_note": (note or "").strip() or None,
     }
     try:
-        response = _claude.messages.create(
-            model="claude-sonnet-5",
+        response = client.messages.create(
+            model=MODEL,
             max_tokens=500,
             thinking={"type": "disabled"},
             system=(

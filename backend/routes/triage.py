@@ -2,11 +2,11 @@ import json
 import logging
 import uuid
 
-import anthropic
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import ValidationError
 
 from db import get_supabase
+from llm import MODEL, APIError, client
 from models import Source, TriageIntake, TriageResult
 from routes.events import log_event
 from prompts.system import (
@@ -21,9 +21,7 @@ from retrieval import format_reference_block, select_sources
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-client = anthropic.Anthropic()
 
-MODEL = "claude-sonnet-5"
 MAX_TOKENS = 1024
 # Adaptive thinking spends tokens on reasoning before the JSON, so the ceiling
 # has to leave room for both.
@@ -77,7 +75,7 @@ def build_system_blocks(intake: TriageIntake, docs: list) -> list[dict]:
 def run_triage(
     intake: TriageIntake, dry_run: bool = False, session_id: str | None = None
 ) -> tuple[TriageResult, str | None]:
-    """Call Claude, parse and validate the triage, and store the session.
+    """Call the model, parse and validate the triage, and store the session.
 
     dry_run skips the Supabase insert entirely and returns session_id None,
     so evals and local runs never touch production data. session_id, when
@@ -99,7 +97,7 @@ def run_triage(
             system=build_system_blocks(intake, docs),
             messages=[{"role": "user", "content": json.dumps(intake.model_dump(), indent=2)}],
         )
-    except anthropic.APIError as e:
+    except APIError as e:
         logger.error("triage call failed: %s", e)
         raise HTTPException(status_code=502, detail="Triage is not available right now. Please try again.")
 
@@ -124,7 +122,7 @@ def run_triage(
     if raw_text is None:
         raise HTTPException(
             status_code=502,
-            detail="Claude response contained no text block.",
+            detail="The model response contained no text.",
         )
 
     raw_text = raw_text.replace("—", "-").replace("–", "-")
@@ -135,11 +133,11 @@ def run_triage(
     except json.JSONDecodeError as e:
         # Logged here rather than on every request: this is the one moment the
         # raw text is worth the space it takes in the log.
-        logger.error("Claude returned unparseable JSON: %s\n%s", e, raw_text)
+        logger.error("Model returned unparseable JSON: %s\n%s", e, raw_text)
         raise HTTPException(
             status_code=502,
             detail=(
-                "Claude did not return valid JSON. "
+                "The model did not return valid JSON. "
                 f"{e.msg} (line {e.lineno}, column {e.colno}). "
                 "The full raw response was written to the server log."
             ),
@@ -148,10 +146,10 @@ def run_triage(
     try:
         result = TriageResult(**result_data)
     except ValidationError as e:
-        logger.error("Claude JSON failed TriageResult validation: %s", e)
+        logger.error("Model JSON failed TriageResult validation: %s", e)
         raise HTTPException(
             status_code=502,
-            detail=f"Claude JSON could not be validated as TriageResult: {e}",
+            detail=f"Model JSON could not be validated as TriageResult: {e}",
         )
 
     # Sources come from retrieval, not from the model, so the link is always real.
@@ -205,7 +203,7 @@ def _funnel_session_id(raw: str | None) -> str:
         return str(uuid.uuid4())
 
 
-# Plain def, not async: the Claude and Supabase clients block, so FastAPI must
+# Plain def, not async: the model and Supabase clients block, so FastAPI must
 # run this in its threadpool or one slow triage stalls every other request.
 @router.post("/triage")
 def triage(intake: TriageIntake, request: Request, background_tasks: BackgroundTasks):
