@@ -5,8 +5,6 @@ from fastapi import APIRouter, HTTPException, Path
 
 from db import get_supabase
 from routes.admin import (
-    _count_total,
-    _count_with_email,
     _paginate_select,
     _parse_result,
     _shelter_impact_stats,
@@ -21,10 +19,12 @@ def impact_public():
     supabase = get_supabase()
     now = datetime.now(timezone.utc)
 
-    total_triages = _count_total(supabase)
-    dogs_helped = _count_with_email(supabase)
+    rows = _paginate_select(supabase, "email,result,week1_improvement_score,dog_still_home")
+    # A row created only to save an email has no result, so it is not a triage.
+    triages = [row for row in rows if row.get("result")]
+    total_triages = len(triages)
+    dogs_helped = sum(bool(str(row.get("email") or "").strip()) for row in triages)
 
-    rows = _paginate_select(supabase, "result,week1_improvement_score,dog_still_home")
     behaviors: list[str] = []
     week1_scores: list[int] = []
     dog_home_answered = 0
@@ -70,6 +70,9 @@ def impact_public():
         "total_triages": total_triages,
         "dogs_helped": dogs_helped,
         "retention_rate": retention_rate,
+        # The counts behind retention_rate, so the page can show how few or many replied.
+        "follow_up_answered": dog_home_answered,
+        "dogs_still_home": dog_still_home_true,
         "top_behavior": top_behavior,
         "behavior_breakdown": behavior_breakdown,
         "avg_improvement": avg_improvement,

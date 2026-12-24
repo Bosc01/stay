@@ -1,4 +1,4 @@
-"""Per-client request limit for /triage.
+"""Per-client request limits for /triage and the other routes that cost money or send email.
 
 The bucket is the owner's address. Getting that right depends on the host:
 on Render every public request passes through Cloudflare, which overwrites
@@ -13,7 +13,7 @@ import os
 import threading
 from datetime import datetime, timedelta
 
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request
 
 from db import get_supabase
 
@@ -116,3 +116,17 @@ def allow_request(key: str) -> bool:
         except Exception:
             logger.exception("rate limit store error, using memory")
     return not _record_and_check(key, datetime.now())
+
+
+def limited(bucket: str):
+    """A route dependency that gives each client its own hourly allowance for
+    bucket, apart from its triage budget."""
+
+    def check(request: Request) -> None:
+        if not allow_request(f"{bucket}:{client_ip(request)}"):
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests. Please try again later.",
+            )
+
+    return Depends(check)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 from urllib.parse import quote
 
@@ -24,6 +24,17 @@ ANSWERS = [
     ("Still home, but it has been harder", "yes", 1),
     ("{name} is not with me anymore", "no", None),
 ]
+
+
+# One question on day 30, the number Stay is measured by.
+ANSWERS_30_DAY = [
+    ("Yes, {name} is still home", "yes"),
+    ("No, {name} is not with me anymore", "no"),
+]
+
+# An owner whose check-in came due longer ago than this is skipped, so a run after a
+# long pause does not send "it has been a week" to people who wrote in months before.
+MAX_LATE = timedelta(days=14)
 
 
 def _dog_name(row: dict) -> str:
@@ -72,12 +83,54 @@ def build_checkin_email(session_id: str, name: str) -> dict:
     return {"subject": f"How is {name} doing?", "html": html, "text": text}
 
 
-def send_7day_checkins(dry_run: bool = False) -> dict:
-    """
-    Find triage_sessions due for the 7-day email, send via Resend, set follow_up_sent.
+def build_30day_email(session_id: str, name: str) -> dict:
+    """Subject, html and text for the 30-day check-in. One question, one tap."""
+    options = [
+        (label.format(name=name), f"{_answer_url(session_id, home, None)}&day=30")
+        for label, home in ANSWERS_30_DAY
+    ]
+    links_html = "".join(
+        f'<p style="margin:10px 0"><a href="{escape(url)}">{escape(label)}</a></p>'
+        for label, url in options
+    )
+    links_text = "\n".join(f"{label}\n{url}\n" for label, url in options)
+    intro = f"It's been a month since you asked us about {name}."
+    question = f"One question, one tap: is {name} still home?"
+    outro = "Either answer helps us help the next owner. This is the last check-in we'll send."
+    return {
+        "subject": f"Is {name} still home?",
+        "html": f"<p>{escape(intro)}</p><p>{escape(question)}</p>{links_html}<p>{escape(outro)}</p>",
+        "text": f"{intro}\n\n{question}\n\n{links_text}\n{outro}\n",
+    }
 
-    follow_up_sent is only written after Resend confirms the send, so a failure
-    leaves the row due rather than silently marking it done.
+
+def send_7day_checkins(dry_run: bool = False) -> dict:
+    """Send the 7-day email to every session that came due in the last two weeks."""
+    return _send_due(
+        "follow_up_7_day_at", "follow_up_sent", build_checkin_email, dry_run, MAX_LATE
+    )
+
+
+def send_30day_checkins(dry_run: bool = False) -> dict:
+    """Send the 30-day email to every session that came due in the last two weeks."""
+    return _send_due(
+        "follow_up_send_at", "follow_up_30_day_sent", build_30day_email, dry_run, MAX_LATE
+    )
+
+
+def _send_due(
+    due_column: str,
+    sent_column: str,
+    build_email,
+    dry_run: bool,
+    max_late: timedelta,
+) -> dict:
+    """
+    Find triage_sessions whose due_column has passed, send via Resend, set sent_column.
+
+    sent_column is only written after Resend confirms the send, so a failure
+    leaves the row due rather than silently marking it done. Rows that came due longer
+    ago than max_late are left alone.
     With dry_run, payloads are logged and nothing is sent or written.
     """
     if not dry_run:
@@ -91,23 +144,23 @@ def send_7day_checkins(dry_run: bool = False) -> dict:
             }
 
     supabase = get_supabase()
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(timezone.utc)
     sent_sessions: list[str] = []
     errors: list[dict] = []
     seen: set[str] = set()
 
     while True:
         try:
-            res = (
+            query = (
                 supabase.table("triage_sessions")
-                .select("id,email,dog_name,intake,follow_up_7_day_at,follow_up_sent")
+                .select(f"id,email,dog_name,intake,{due_column},{sent_column}")
                 .not_.is_("email", "null")
-                .not_.is_("follow_up_7_day_at", "null")
-                .lte("follow_up_7_day_at", now_iso)
-                .eq("follow_up_sent", False)
-                .limit(PAGE_SIZE)
-                .execute()
+                .not_.is_(due_column, "null")
+                .lte(due_column, now.isoformat())
+                .gte(due_column, (now - max_late).isoformat())
+                .eq(sent_column, False)
             )
+            res = query.limit(PAGE_SIZE).execute()
         except Exception as e:
             return {
                 "ok": False,
@@ -132,7 +185,7 @@ def send_7day_checkins(dry_run: bool = False) -> dict:
             seen.add(str(session_id))
 
             name = _dog_name(row)
-            msg = build_checkin_email(str(session_id), name)
+            msg = build_email(str(session_id), name)
 
             if dry_run:
                 # The address and body are the owner's, so only the session is logged.
@@ -164,7 +217,7 @@ def send_7day_checkins(dry_run: bool = False) -> dict:
                 continue
 
             try:
-                supabase.table("triage_sessions").update({"follow_up_sent": True}).eq(
+                supabase.table("triage_sessions").update({sent_column: True}).eq(
                     "id", session_id
                 ).execute()
             except Exception as e:

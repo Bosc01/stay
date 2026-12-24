@@ -2,7 +2,7 @@ import json
 
 from fastapi import APIRouter, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import JournalEntryCreate, ProfileSessionUpdate, SessionHistoryRequest
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -34,16 +34,16 @@ def get_session(session_id: str):
             .table("triage_sessions")
             .select(PUBLIC_SESSION_COLUMNS)
             .eq("id", session_id)
-            .single()
+            .limit(1)
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    return public_session(res.data)
+    return public_session(res.data[0])
 
 
 @router.patch("/session/{session_id}")
@@ -63,7 +63,7 @@ def update_session(session_id: str, body: ProfileSessionUpdate):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -86,7 +86,7 @@ def session_history(req: SessionHistoryRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     rows = []
     for row in res.data or []:
@@ -124,7 +124,7 @@ def list_journal(session_id: str):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     return {"entries": res.data or []}
 
@@ -145,7 +145,7 @@ def create_journal(req: JournalEntryCreate):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=500, detail="Insert failed")

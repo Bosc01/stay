@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import UserInterviewCreate
 
 router = APIRouter(tags=["user-interview"])
@@ -18,7 +18,7 @@ def create_user_interview(body: UserInterviewCreate):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     rows = session_ok.data or []
     if not rows:
@@ -39,7 +39,7 @@ def create_user_interview(body: UserInterviewCreate):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     row = insert_res.data[0] if isinstance(insert_res.data, list) and insert_res.data else None
     return {"status": "ok", "interview": row}

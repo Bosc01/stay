@@ -2,17 +2,21 @@ from dotenv import load_dotenv
 
 load_dotenv("backend/.env")
 
+import logging
 import os
 from contextlib import asynccontextmanager
 
 from anyio import to_thread
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from logging_config import configure_logging
 
 configure_logging()
 
+logger = logging.getLogger(__name__)
+
+from db import get_supabase
 from routes.triage import router as triage_router
 from routes.followup import router as followup_router
 from routes.referrals import router as referrals_router
@@ -78,4 +82,16 @@ app.include_router(events_router)
 
 @app.get("/health")
 async def health():
+    return {"status": "ok"}
+
+
+@app.get("/health/db")
+def health_db():
+    """Reads one row, so a monitor sees a database that is paused or gone.
+    /health stays green in that case, because the server itself is fine."""
+    try:
+        get_supabase().table("triage_sessions").select("id").limit(1).execute()
+    except Exception as e:
+        logger.error("database health check failed: %s: %s", type(e).__name__, e)
+        raise HTTPException(status_code=503, detail="database unavailable")
     return {"status": "ok"}
