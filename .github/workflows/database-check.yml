@@ -1,0 +1,32 @@
+name: Database check
+
+# Supabase pauses a free project after 7 days without activity. This reads one row a day
+# through the live backend, which keeps the project active, and fails if it cannot.
+# It makes no model call, needs no secret, and runs on free GitHub Actions minutes.
+on:
+  schedule:
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Read one row
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the backend to read the database
+        run: |
+          # The free Render instance sleeps, so the first tries can fail while it wakes up.
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -sS --max-time 60 https://stay-fxeo.onrender.com/health/db || true)
+            if [ "$(echo "$body" | jq -r '.status? // empty' 2>/dev/null)" = "ok" ]; then
+              echo "The database answered on attempt $attempt."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::The backend could not read the database. Check that the Supabase project is not paused."
+          exit 1
