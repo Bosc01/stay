@@ -1,0 +1,71 @@
+name: Triage evals
+
+# Runs the live safety cases when something that shapes a triage changes, and fails when
+# safety recall is below 100%. Each run calls the API and costs money, so it does not run
+# on other pull requests. Needs the ANTHROPIC_API_KEY repository secret.
+on:
+  pull_request:
+    paths:
+      - "backend/prompts/**"
+      - "backend/knowledge/**"
+      - "backend/retrieval.py"
+      - "backend/routes/triage.py"  # also holds the model name
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Cases to run"
+        type: choice
+        options: [safety, all]
+        default: safety
+
+concurrency:
+  group: triage-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  safety-gate:
+    name: Safety recall gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # The eval never touches the database. The import needs the names to exist.
+      SUPABASE_URL: https://unused.supabase.co
+      SUPABASE_KEY: unused
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the API key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::ANTHROPIC_API_KEY is not set for this repository, so the safety gate cannot run."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run the live evals
+        working-directory: backend
+        env:
+          SCOPE: ${{ inputs.scope || 'safety' }}
+        run: |
+          if [ "$SCOPE" = "all" ]; then
+            python -m evals.runner --gate
+          else
+            python -m evals.runner --safety --gate
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: triage-eval-results
+          path: backend/evals/results/*.json
+          if-no-files-found: ignore

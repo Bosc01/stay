@@ -8,10 +8,10 @@ Example from repo root:
 Requires: SUPABASE_URL, SUPABASE_KEY, RESEND_API_KEY, and shelter_partners rows.
 """
 
-import logging
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 from collections import defaultdict
@@ -186,7 +186,7 @@ def build_html_email(
 </ul>
 {fu_line}
 <p>We&apos;ll have retention data in <strong>{retention_days}</strong> {day_word}.</p>
-<p>—The Stay team<br><a href="https://trystay.org">trystay.org</a></p>
+<p>The Stay team<br><a href="https://trystay.org">trystay.org</a></p>
 """
 
 
@@ -251,7 +251,7 @@ def run() -> int:
                 {
                     "from": "Stay <hello@trystay.org>",
                     "to": to,
-                    "subject": f"Stay weekly update — {name}",
+                    "subject": f"Stay weekly update for {name}",
                     "html": html,
                 }
             )

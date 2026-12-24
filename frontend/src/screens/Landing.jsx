@@ -125,9 +125,7 @@ export default function Landing({ setScreen, intake, update }) {
         </button>
 
         <p className="landing-meta">
-          18 dogs helped
-          <span className="landing-meta-divider" aria-hidden="true" />
-          Austin Pets Alive pilot
+          Free, no account
         </p>
 
         {isIOS ? (

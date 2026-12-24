@@ -4,8 +4,9 @@ import json
 import anthropic
 from fastapi import APIRouter, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import FollowupQuestionRequest
+from ratelimit import limited
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +14,7 @@ router = APIRouter()
 client = anthropic.Anthropic()
 
 
-@router.post("/followup-question")
+@router.post("/followup-question", dependencies=[limited("followup-question")])
 def followup_question(req: FollowupQuestionRequest):
     try:
         row = (
@@ -21,16 +22,16 @@ def followup_question(req: FollowupQuestionRequest):
             .table("triage_sessions")
             .select("id, followup_question_asked")
             .eq("id", req.session_id)
-            .single()
+            .limit(1)
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not row.data:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    if row.data.get("followup_question_asked"):
+    if row.data[0].get("followup_question_asked"):
         raise HTTPException(
             status_code=409,
             detail="A follow-up question was already asked for this session.",
@@ -58,7 +59,8 @@ def followup_question(req: FollowupQuestionRequest):
         )
         answer_text = response.content[0].text.strip()
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Claude API error: {e}")
+        logger.error("followup question failed: %s", e)
+        raise HTTPException(status_code=502, detail="Could not get an answer right now.")
 
     try:
         get_supabase().table("triage_sessions").update(

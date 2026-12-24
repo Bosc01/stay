@@ -8,9 +8,11 @@ import anthropic
 import resend
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import CheckInRequest, FollowUpRequest, WeeklyCheckInRequest
+from ratelimit import limited
 from routes.events import log_event
+from routes.profile import PUBLIC_SESSION_COLUMNS, public_session
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +96,7 @@ def _generate_revised_first_step(
         return None
 
 
-@router.post("/followup")
+@router.post("/followup", dependencies=[limited("followup")])
 def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
     update_data: dict = {}
     response_extra: dict = {}
@@ -119,6 +121,7 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
 
     # If we can't find the session, create a minimal one so the user still gets confirmation.
     saved = False
+    row: dict = {}
     try:
         supabase = get_supabase()
         update_res = (
@@ -128,7 +131,9 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
             .execute()
         )
 
-        if not update_res.data:
+        if update_res.data:
+            row = update_res.data[0]
+        else:
             minimal_row = {"id": req.session_id}
             if req.email is not None:
                 minimal_row["email"] = req.email
@@ -143,16 +148,12 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
         if saved:
             background_tasks.add_task(log_event, req.session_id, "email_signup")
 
-    # Best-effort welcome email after email signup is saved.
-    if req.email is not None:
+    # Best-effort welcome email after email signup is saved. When the save
+    # failed, no check-in is scheduled, so the email's promise would be false.
+    if req.email is not None and saved:
         try:
             resend.api_key = os.environ.get("RESEND_API_KEY")
             if resend.api_key:
-                row = (
-                    update_res.data[0]
-                    if isinstance(update_res.data, list) and update_res.data
-                    else {}
-                )
                 intake = row.get("intake") or {}
                 triage_result = row.get("result") or {}
                 dog_name = (
@@ -192,17 +193,21 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
 
 @router.post("/checkin")
 def week1_checkin(req: CheckInRequest):
-    """Records a day-7 answer. Also the landing for the one-tap email links."""
+    """Records a day 7 or day 30 answer. Also the landing for the one-tap email links."""
     now = datetime.now()
     update_data: dict = {}
 
-    if req.improvement_score is not None:
+    if req.day == 30:
+        # Its own columns, so a later answer never overwrites the day 7 one.
+        update_data["dog_still_home_30_day"] = req.dog_still_home
+        update_data["answered_30_day_at"] = datetime.now(timezone.utc).isoformat()
+    elif req.improvement_score is not None:
         update_data["week1_improvement_score"] = req.improvement_score
         update_data["week2_send_at"] = (now + timedelta(days=14)).isoformat()
         update_data["week3_send_at"] = (now + timedelta(days=21)).isoformat()
         update_data["week4_send_at"] = (now + timedelta(days=28)).isoformat()
 
-    if req.dog_still_home is not None:
+    if req.day == 7 and req.dog_still_home is not None:
         update_data["followed_up"] = True
         update_data["dog_still_home"] = req.dog_still_home
 
@@ -215,7 +220,7 @@ def week1_checkin(req: CheckInRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not result.data:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -223,7 +228,7 @@ def week1_checkin(req: CheckInRequest):
     return {"status": "ok"}
 
 
-@router.post("/checkin/weekly")
+@router.post("/checkin/weekly", dependencies=[limited("weekly")])
 def weekly_checkin(req: WeeklyCheckInRequest):
     try:
         session_row = (
@@ -234,7 +239,7 @@ def weekly_checkin(req: WeeklyCheckInRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not session_row.data:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -275,7 +280,7 @@ def weekly_checkin(req: WeeklyCheckInRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     return {
         "status": "ok",
@@ -290,15 +295,14 @@ def get_followup(session_id: str):
         result = (
             get_supabase()
             .table("triage_sessions")
-            .select("*")
+            .select(PUBLIC_SESSION_COLUMNS)
             .eq("id", session_id)
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not result.data:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    session = result.data[0]
-    return session
+    return public_session(result.data[0])

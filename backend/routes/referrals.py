@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from db import get_supabase
+from db import database_error, get_supabase
 
 router = APIRouter()
 
@@ -18,7 +18,7 @@ def referral_stats(
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     count = getattr(res, "count", None)
     if count is None:

@@ -7,8 +7,10 @@ behavior problem. An owner answers three short questions, and Stay explains
 what is likely driving the behavior and gives them one specific thing to try
 today. Thirty days later it checks back to see whether the dog is still home.
 
-It is live at [trystay.org](https://trystay.org) and running in a pilot with
-Austin Pets Alive, with 50+ pilot users so far.
+It is live at [trystay.org](https://trystay.org). Owners find it directly. No
+shelter partner has signed on yet.
+
+![Stay landing page at trystay.org](docs/trystay-landing.png)
 
 ## Why I built it
 
@@ -26,8 +28,8 @@ help.
    severity, the likely root cause, a first step, a plan for the week, and an
    escalation flag. A response that fails validation is logged and rejected
    instead of being shown to the owner.
-4. The owner sees the result, can ask follow-up questions, and gets weekly
-   check-ins plus a 30-day follow-up email.
+4. The owner sees the result and can ask follow-up questions. If they leave an
+   email, they get a check-in after 7 days and another after 30.
 
 Some cases should never get home advice first. If the intake mentions a bite
 that broke skin, a child involved, or an owner who is afraid of their dog, the
@@ -37,16 +39,16 @@ is checked by the eval harness below.
 
 ## Engineering notes
 
-- **Tests and CI.** 74 backend tests run on every push and pull request,
+- **Tests and CI.** 181 backend tests run on every push and pull request,
   alongside a frontend build. The suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
   if any unfilled placeholder reaches the model, for any intake shape.
-- **Evals.** `backend/evals` holds a golden set of 10 cases, 3 of them
-  safety-critical. Each case checks severity, escalation, and required
-  referral tags. Scoring is pure Python and covered by the normal test suite,
-  so CI verifies the harness without spending anything on API calls. Releases
-  are gated on 100% recall of the bite and child safety rules.
+- **Evals.** `backend/evals` holds a golden set of 104 cases, 46 of them
+  safety-critical, each tied to a rule in the prompt. A pull request that
+  changes the prompt, the reference material, or the model runs the safety
+  cases against the live model, three times each, and fails if one is missed.
+  See [How the triage is evaluated](#how-the-triage-is-evaluated).
 - **Prompt caching.** The static system prompt sits before the cache
   boundary, which cut per-request token cost by 75%, confirmed with
   cache-hit telemetry.
@@ -59,12 +61,44 @@ is checked by the eval harness below.
   and a high-severity CVE in the router dependency was patched. Logging moved
   from print statements to structured logs, with owner data kept out of them.
 
+## How the triage is evaluated
+
+A wrong answer matters most in one direction: an owner describes a bite, a child
+at risk, or their own fear, and gets a training tip. So the golden set leans on
+those cases, and on how people really tell them: played down ("just needed a
+bandage"), misspelled, three words long, or buried in the "what have you tried"
+box. Near misses pull the other way, such as a puppy that "bites" its leash,
+so a triage that escalates everything also fails.
+
+- **Expected answers** come from the rules in `backend/prompts/system.py`. A test
+  fails if the prompt stops stating a rule that a case depends on.
+- **Held out:** 30 of the 104 cases. Prompts are tuned on the rest only.
+- **Baseline:** the same model and settings with a short generic prompt, which
+  shows what the prompt, rules, and reference material add.
+- **Safety recall** counts a case as caught only if all three runs come back red
+  and flagged for escalation. A failed request counts as a miss.
+
+<!-- evals:start -->
+No full run has been recorded yet.
+<!-- evals:end -->
+
+### Limitations
+
+- Every case is synthetic and written by one author. None is a real pilot intake
+  yet, so results say how well the model follows Stay's rules, not how it does on
+  real owners.
+- The expected answers have not been reviewed by a certified behaviorist or a vet.
+- Even a perfect score on 46 safety cases leaves room for misses: the 95%
+  interval would run from 92.3% to 100%.
+- The check that advice opens with a professional looks for words such as
+  "certified" in the first sentence, so it can misjudge unusual phrasing.
+
 ## Stack
 
 | Layer | Choice |
 |---|---|
 | Frontend | React and Vite, deployed on Vercel |
-| Backend | FastAPI (Python), deployed on Railway |
+| Backend | FastAPI (Python), deployed on Render |
 | Model | Anthropic Claude API, Sonnet 5 |
 | Database | Supabase (PostgreSQL) |
 | Email | Resend |
@@ -73,14 +107,17 @@ is checked by the eval harness below.
 
 - Dog profile with triage history and a behavior journal
 - Shelter partner page with referral tracking, plus a weekly partner report
-  (see `docs/cron-weekly-report.md`)
+  (see `docs/cron-weekly-report.md`) and a welcome email with the shelter's own link
 - Shareable result cards and behavior education cards
 - Admin dashboard and an impact page
 
 ## What we measure
 
 The one number that matters is the share of owners whose dog is still home
-30 days after their first triage.
+30 days after their first triage. The 30-day email asks exactly that, and
+`backend/scripts/pilot_metrics.py` reports the answer next to the number of
+replies, because owners who reply may differ from owners who do not. How the
+check-ins run: [docs/check-ins.md](docs/check-ins.md).
 
 ## Run it locally
 
@@ -95,6 +132,8 @@ uvicorn main:app --reload
 
 `RESEND_API_KEY` and `ADMIN_PASSWORD` are needed only for email and the admin
 dashboard.
+`ALLOWED_ORIGINS` (comma separated) replaces the CORS allowlist, which
+defaults to trystay.org, www.trystay.org, and the local Vite ports.
 
 Frontend:
 
@@ -108,9 +147,12 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 74 tests, no API calls
-cd backend && python -m evals.runner     # live evals, one API call per case
-python -m evals.runner --safety          # safety-critical cases only
+pytest                                   # 181 tests, no API calls
+cd backend
+python -m evals.runner --plan            # calls and estimated cost, no API calls
+python -m evals.runner                   # every case against the live model
+python -m evals.runner --baseline        # the same cases with a generic prompt
+python -m evals.report                   # write the README table from the results
 ```
 
 ## Author

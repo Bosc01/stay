@@ -2,16 +2,21 @@ from dotenv import load_dotenv
 
 load_dotenv("backend/.env")
 
+import logging
+import os
 from contextlib import asynccontextmanager
 
 from anyio import to_thread
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from logging_config import configure_logging
 
 configure_logging()
 
+logger = logging.getLogger(__name__)
+
+from db import get_supabase
 from routes.triage import router as triage_router
 from routes.followup import router as followup_router
 from routes.referrals import router as referrals_router
@@ -25,6 +30,19 @@ from routes.shelter import router as shelter_router
 from routes.user_interview import router as user_interview_router
 from routes.impact import router as impact_router
 from routes.events import router as events_router
+
+# Browsers may call the API only from these origins. ALLOWED_ORIGINS, comma
+# separated, replaces the list (a preview deploy, for example).
+DEFAULT_ALLOWED_ORIGINS = (
+    "https://trystay.org,https://www.trystay.org,"
+    "http://localhost:5173,http://localhost:4173"
+)
+
+
+def allowed_origins() -> list[str]:
+    raw = os.environ.get("ALLOWED_ORIGINS") or DEFAULT_ALLOWED_ORIGINS
+    return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+
 
 # Every handler but two is sync, and a thinking-path triage can hold a thread
 # for tens of seconds, so AnyIO's default of 40 threads runs out first.
@@ -41,7 +59,7 @@ app = FastAPI(title="Stay - Dog Behavior Triage", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -64,4 +82,16 @@ app.include_router(events_router)
 
 @app.get("/health")
 async def health():
+    return {"status": "ok"}
+
+
+@app.get("/health/db")
+def health_db():
+    """Reads one row, so a monitor sees a database that is paused or gone.
+    /health stays green in that case, because the server itself is fine."""
+    try:
+        get_supabase().table("triage_sessions").select("id").limit(1).execute()
+    except Exception as e:
+        logger.error("database health check failed: %s: %s", type(e).__name__, e)
+        raise HTTPException(status_code=503, detail="database unavailable")
     return {"status": "ok"}

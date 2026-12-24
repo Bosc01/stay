@@ -1,9 +1,29 @@
+import json
+
 from fastapi import APIRouter, HTTPException
 
-from db import get_supabase
+from db import database_error, get_supabase
 from models import JournalEntryCreate, ProfileSessionUpdate, SessionHistoryRequest
 
 router = APIRouter(prefix="/profile", tags=["profile"])
+
+# Session reads take no auth, so they select only what the profile and
+# check-in screens show. The email column is never among them.
+PUBLIC_SESSION_COLUMNS = "id, created_at, dog_name, photo_url, intake, result"
+
+
+def public_session(row: dict) -> dict:
+    """The stored intake can carry an email too; drop it before returning.
+    Some rows hold the intake as a JSON string, so parse those first."""
+    intake = row.get("intake")
+    if isinstance(intake, str):
+        try:
+            intake = json.loads(intake)
+        except json.JSONDecodeError:
+            intake = None
+    if isinstance(intake, dict):
+        intake = {k: v for k, v in intake.items() if k != "email"}
+    return {**row, "intake": intake}
 
 
 @router.get("/session/{session_id}")
@@ -12,18 +32,18 @@ def get_session(session_id: str):
         res = (
             get_supabase()
             .table("triage_sessions")
-            .select("*")
+            .select(PUBLIC_SESSION_COLUMNS)
             .eq("id", session_id)
-            .single()
+            .limit(1)
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    return res.data
+    return public_session(res.data[0])
 
 
 @router.patch("/session/{session_id}")
@@ -43,7 +63,7 @@ def update_session(session_id: str, body: ProfileSessionUpdate):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -66,7 +86,7 @@ def session_history(req: SessionHistoryRequest):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     rows = []
     for row in res.data or []:
@@ -104,7 +124,7 @@ def list_journal(session_id: str):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     return {"entries": res.data or []}
 
@@ -125,7 +145,7 @@ def create_journal(req: JournalEntryCreate):
             .execute()
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database error: {e}")
+        raise database_error(e)
 
     if not res.data:
         raise HTTPException(status_code=500, detail="Insert failed")
