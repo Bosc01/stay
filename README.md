@@ -23,7 +23,7 @@ help.
 ## How a triage works
 
 1. The owner describes the behavior across three short screens.
-2. The backend sends the intake to Claude (Sonnet 5) with a fixed system prompt.
+2. The backend sends the intake to the model with a fixed system prompt.
 3. The response has to validate as a Pydantic model: a green, yellow, or red
    severity, the likely root cause, a first step, a plan for the week, and an
    escalation flag. A response that fails validation is logged and rejected
@@ -39,7 +39,7 @@ is checked by the eval harness below.
 
 ## Engineering notes
 
-- **Tests and CI.** 181 backend tests run on every push and pull request,
+- **Tests and CI.** 189 backend tests run on every push and pull request,
   alongside a frontend build. The suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
@@ -99,7 +99,7 @@ No full run has been recorded yet.
 |---|---|
 | Frontend | React and Vite, deployed on Vercel |
 | Backend | FastAPI (Python), deployed on Render |
-| Model | Anthropic Claude API, Sonnet 5 |
+| Model | OpenAI GPT-6.2 Sol when `OPENAI_API_KEY` is set, otherwise Claude Sonnet 5 |
 | Database | Supabase (PostgreSQL) |
 | Email | Resend |
 
@@ -126,7 +126,7 @@ Backend:
 ```bash
 cd backend
 pip install -r requirements.txt
-cp .env.example .env   # set ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_KEY
+cp .env.example .env   # set OPENAI_API_KEY or ANTHROPIC_API_KEY, and SUPABASE_URL, SUPABASE_KEY
 uvicorn main:app --reload
 ```
 
@@ -147,7 +147,7 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 181 tests, no API calls
+pytest                                   # 189 tests, no API calls
 cd backend
 python -m evals.runner --plan            # calls and estimated cost, no API calls
 python -m evals.runner                   # every case against the live model
