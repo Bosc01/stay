@@ -20,7 +20,7 @@ const STEPS = [
   {
     heading: "Check for a tag",
     body:
-      "If the dog is calm and lets you come close, look for a tag on its collar. It may show the owner's name and phone number. Keep the collar and the tag.",
+      "If the dog is calm and lets you come close, look for a tag on its collar. It may show the owner's name and phone number. Leave the collar and the tag on the dog.",
     sources: [
       ["ASPCA: ID tags and lost pets", "https://www.aspca.org/pet-care/general-pet-care/finding-lost-pet"],
       ["Humane World for Animals: helping a stray", HUMANE_WORLD],
@@ -38,7 +38,7 @@ const STEPS = [
   {
     heading: "Report the dog to your local shelter",
     body:
-      "Do this even if you plan to keep the dog while you look, because the owner may call the shelter. In Austin, the city asks you to post the dog on Petco Love Lost, and to bring it to the shelter only if it is sick, injured, or in danger, or if you cannot keep it safely.",
+      "Do this even if you plan to keep the dog while you look, because the owner may call the shelter. In Austin, the city asks you to post the dog on Petco Love Lost, and to bring it to the shelter only if it is sick, injured, or in danger, or if you cannot keep it safely. Email the shelter for an intake appointment first. If the dog is sick or injured, call 3-1-1.",
     sources: [
       ["ASPCA: find your local shelter", "https://www.aspca.org/adopt-pet/find-shelter"],
       ["Humane World for Animals: helping a stray", HUMANE_WORLD],
