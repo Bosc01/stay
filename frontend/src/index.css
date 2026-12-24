@@ -24,8 +24,8 @@
   --paper-50:  #F5EBDB; /* primary text — warm parchment */
   --paper-100: #E6D6BD; /* near-primary, headings on dark */
   --paper-200: #C2B097; /* secondary body, soft */
-  --paper-300: #978670; /* meta, labels, captions */
-  --paper-400: #6E614F; /* tertiary / hint */
+  --paper-300: #9D8C76; /* meta, labels, captions */
+  --paper-400: #91816B; /* tertiary / hint */
   --paper-500: #4F4537; /* disabled */
 
   /* ── WARM ACCENTS (the friend's voice) ───────────────────────────────── */
@@ -1296,7 +1296,9 @@ input[type="range"].q-intensity {
 .friend-share-link {
   background: none;
   border: none;
-  padding: 0;
+  /* Taller tap target; the margin keeps the row where it was. */
+  padding: 12px 0;
+  margin: -12px 0;
   font: inherit;
   color: var(--sage-300);
   text-decoration: underline;
@@ -1541,8 +1543,9 @@ input[type="range"].q-intensity {
 .landing-ask-link {
   background: none;
   border: none;
-  padding: 0;
-  margin-top: 12px;
+  /* Taller tap target; the margins keep the row where it was. */
+  padding: 11px 0;
+  margin: 1px 0 -11px;
   font: inherit;
   font-size: 14px;
   color: var(--paper-300);
