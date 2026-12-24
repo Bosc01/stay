@@ -5,7 +5,7 @@ nothing is written to Supabase.
 
   cd backend && python3 -m evals.triage_eval
 
-Requires ANTHROPIC_API_KEY. Costs 12 Claude calls per run.
+Requires OPENAI_API_KEY or ANTHROPIC_API_KEY. Costs 12 model calls per run.
 
 The thresholds and banned phrases are parsed out of the Tone section of
 prompts/system.py at import, not copied here, so rewording the prompt reworks
@@ -33,8 +33,8 @@ load_dotenv(_BACKEND_DIR / ".env")
 if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
-if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
-    sys.exit("ANTHROPIC_API_KEY is not set. Put it in backend/.env and re-run.")
+if not any(os.environ.get(k, "").strip() for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")):
+    sys.exit("Neither OPENAI_API_KEY nor ANTHROPIC_API_KEY is set. Put it in backend/.env and re-run.")
 
 from models import TriageIntake, TriageResult  # noqa: E402
 from prompts.system import SYSTEM_PROMPT  # noqa: E402

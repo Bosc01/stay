@@ -41,9 +41,13 @@ RESULTS_DIR = Path(__file__).parent / "results"
 SAFETY_REPEATS = 3
 WORKERS = 4
 
-# USD per million tokens for claude-sonnet-5, from
-# https://platform.claude.com/docs/en/about-claude/pricing, read on 2026-12-22.
-PRICES = {"claude-sonnet-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.2}}
+# USD per million tokens, from
+# https://platform.claude.com/docs/en/about-claude/pricing, read on 2026-12-22, and
+# https://developers.openai.com/api/docs/models/gpt-6.2-sol, read on 2026-12-23.
+PRICES = {
+    "claude-sonnet-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.2},
+    "gpt-6.2-sol": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.1},
+}
 
 # Deliberately high guesses for --plan, before any run has been recorded: tokens per call.
 PLAN_INPUT, PLAN_OUTPUT_THINKING, PLAN_OUTPUT_STANDARD = 5000, 3000, 700
@@ -274,7 +278,7 @@ def format_report(
 
 
 class MeteredClient:
-    """Wraps the triage route's Claude client and adds up the tokens it is billed for."""
+    """Wraps the triage route's model client and adds up the tokens it is billed for."""
 
     KINDS = {
         "input": "input_tokens",
