@@ -15,6 +15,8 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-key-not-real")
+# A real key in the shell must not turn a test run into live calls.
+os.environ["OPENAI_API_KEY"] = ""
 os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
 os.environ.setdefault("SUPABASE_KEY", "test-service-key")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-password")
