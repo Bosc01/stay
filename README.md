@@ -7,8 +7,8 @@ behavior problem. An owner answers three short questions, and Stay explains
 what is likely driving the behavior and gives them one specific thing to try
 today. Thirty days later it checks back to see whether the dog is still home.
 
-It is live at [trystay.org](https://trystay.org) and running in a pilot with
-Austin Pets Alive.
+It is live at [trystay.org](https://trystay.org). Owners find it directly. No
+shelter partner has signed on yet.
 
 ![Stay landing page at trystay.org](docs/trystay-landing.png)
 
