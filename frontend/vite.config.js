@@ -14,4 +14,12 @@ export default defineConfig({
       "/stories": "http://localhost:8000",
     },
   },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.js",
+    // Load the real stylesheets, so a test can check that a class has an effect.
+    css: true,
+    testTimeout: 15000,
+    env: { VITE_API_URL: "http://api.test" },
+  },
 });

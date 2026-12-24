@@ -40,7 +40,7 @@ is checked by the eval harness below.
 ## Engineering notes
 
 - **Tests and CI.** 181 backend tests run on every push and pull request,
-  alongside a frontend build. The suite exists because of a bug that sat in
+  alongside 23 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
   if any unfilled placeholder reaches the model, for any intake shape.
@@ -153,6 +153,8 @@ python -m evals.runner --plan            # calls and estimated cost, no API call
 python -m evals.runner                   # every case against the live model
 python -m evals.runner --baseline        # the same cases with a generic prompt
 python -m evals.report                   # write the README table from the results
+cd ../frontend
+npm test                                 # 23 tests, all responses are fake
 ```
 
 ## Author

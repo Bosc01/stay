@@ -48,6 +48,9 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
 
   return (
     <div className="screen">
+      <h1 className="visually-hidden" tabIndex={-1}>
+        Question 1 of 3
+      </h1>
       <ProgressBar step={currentStep} total={4} />
 
       <div className="q-section q-section--first">
@@ -69,18 +72,20 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
           required
         />
         {dogNameError ? (
-          <p id="dog-name-error" className="error-text">
+          <p id="dog-name-error" className="error-text" role="alert">
             {dogNameError}
           </p>
         ) : null}
       </div>
 
       <div className="q-section">
-        <h2 className="section-heading">What&apos;s going on?</h2>
-        <p className="subtitle">Select the behavior you&apos;re most concerned about.</p>
+        <h2 id="behavior-heading" className="section-heading">What&apos;s going on?</h2>
+        <p id="behavior-hint" className="subtitle">
+          Select the behavior you&apos;re most concerned about.
+        </p>
 
-        <label className="field-label">Owner experience</label>
-        <div className="q-pill-row" role="group" aria-label="Owner experience">
+        <p id="experience-label" className="field-label">Owner experience</p>
+        <div className="q-pill-row" role="group" aria-labelledby="experience-label">
           {OWNER_EXPERIENCE_OPTIONS.map((opt) => {
             const selected = intake.owner_experience === opt;
             return (
@@ -88,6 +93,7 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
                 key={opt}
                 type="button"
                 className={`option-btn option-btn--pill${selected ? " selected" : ""}`}
+                aria-pressed={selected}
                 onClick={() =>
                   update({
                     owner_experience: selected ? null : opt,
@@ -101,7 +107,12 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
         </div>
 
         <div className="q-field">
-          <div className="option-grid question-flow-option-grid">
+          <div
+            className="option-grid question-flow-option-grid"
+            role="group"
+            aria-labelledby="behavior-heading"
+            aria-describedby="behavior-hint"
+          >
             {BEHAVIOR_TYPES.map((type) => (
               <OptionButton
                 key={type}
@@ -115,7 +126,7 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
             ))}
           </div>
           {behaviorError ? (
-            <p className="error-text">{behaviorError}</p>
+            <p className="error-text" role="alert">{behaviorError}</p>
           ) : null}
         </div>
 
@@ -141,6 +152,7 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
               max="3"
               step="1"
               value={intensityValue}
+              aria-valuetext={INTENSITY_LABELS[intensityValue] || "Moderate"}
               onChange={(e) =>
                 update({ behavior_intensity: Number(e.target.value) || 2 })
               }
