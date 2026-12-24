@@ -126,8 +126,6 @@ export default function Landing({ setScreen, intake, update }) {
 
         <p className="landing-meta">
           Free, no account
-          <span className="landing-meta-divider" aria-hidden="true" />
-          Austin Pets Alive pilot
         </p>
 
         {isIOS ? (
