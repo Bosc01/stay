@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { PAWMATCH_URL } from "../api.js";
 import StayHeaderLogo from "./StayHeaderLogo.jsx";
 
 const CONTACT_EMAIL = "hello@trystay.org";
@@ -27,14 +28,17 @@ export default function SiteFooter({ className = "" }) {
             </li>
             <li>
               <Link to="/impact" className="site-footer__link">
-                Pilot impact
+                Impact
               </Link>
             </li>
-            <li>
-              <Link to="/found-a-dog" className="site-footer__link">
-                Found a dog? (demo)
-              </Link>
-            </li>
+            {/* No link while the matching service has no address, so nobody lands on a dead page. */}
+            {PAWMATCH_URL ? (
+              <li>
+                <Link to="/found-a-dog" className="site-footer__link">
+                  Found a dog? (demo)
+                </Link>
+              </li>
+            ) : null}
           </ul>
         </nav>
 
