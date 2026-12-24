@@ -161,6 +161,7 @@ body {
    ========================================================================= */
 
 h1, h2, h3,
+.screen h1,
 .screen h2,
 .screen h3 {
   font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
@@ -169,6 +170,7 @@ h1, h2, h3,
   color: var(--paper-50);
 }
 
+.screen h1,
 .screen h2 {
   font-size: 30px;
   line-height: 1.18;
@@ -186,6 +188,7 @@ h1, h2, h3,
   max-width: 38ch;
 }
 
+.screen h1 + .subtitle,
 .screen h2 + .subtitle { margin-top: 10px; }
 
 em, .italic-serif {
@@ -797,6 +800,13 @@ input[type="range"] {
   text-align: center;
 }
 
+/* `.screen h2` is more specific, so repeat what it would override. */
+.landing-stories .landing-stories-heading {
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 18px;
+}
+
 .landing-stories-list {
   list-style: none;
   margin: 0;
@@ -1071,6 +1081,11 @@ input[type="range"].q-intensity {
   margin: 0 0 12px !important;
 }
 
+/* Beats the tighter line height in `.screen h2`. */
+.result-card .result-card-label {
+  line-height: 1.6;
+}
+
 .result-card--first-step .result-card-label {
   color: var(--amber-200) !important;
 }
@@ -1194,7 +1209,7 @@ input[type="range"].q-intensity {
   box-shadow: var(--shadow-card) !important;
 }
 
-.followup-section h3 {
+.followup-section h2 {
   font-family: "Instrument Serif", Georgia, serif !important;
   font-style: italic;
   font-size: 22px !important;
@@ -1654,6 +1669,13 @@ input[type="range"]:focus-visible {
 .result-honest-toggle:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+/* Focus is moved to these after a screen changes. They cannot be operated, so
+   they get no ring. */
+h1[tabindex="-1"]:focus,
+.followup-success-message:focus {
+  outline: none;
 }
 
 /* Mouse and touch users should not see the ring; keyboard users always should. */

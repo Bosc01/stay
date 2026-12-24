@@ -189,6 +189,7 @@ a.logo-link {
   font-weight: 600;
 }
 
+.screen h1,
 .screen h2 {
   font-size: 26px;
   font-weight: 600;
@@ -1037,7 +1038,7 @@ a.logo-link {
   min-height: 0;
 }
 
-.landing-hero h2 {
+.landing-hero h1 {
   font-size: 32px;
   font-weight: 600;
   line-height: 1.2;
@@ -1125,7 +1126,7 @@ a.logo-link {
   background: var(--card-bg);
 }
 
-.followup-section h3 {
+.followup-section h2 {
   font-size: 14px;
   font-weight: 500;
   margin-bottom: 6px;

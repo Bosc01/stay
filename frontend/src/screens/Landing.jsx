@@ -88,12 +88,12 @@ export default function Landing({ setScreen, intake, update }) {
 
         <div className="landing-logo-wrap">
           <span className="landing-logo-glow" aria-hidden="true" />
-          <img src={logo} alt="Stay" className="landing-logo" />
+          <img src={logo} alt="" className="landing-logo" />
         </div>
 
-        <h2 className="landing-headline">
+        <h1 className="landing-headline" tabIndex={-1}>
           Something happened with <em>your dog.</em>
-        </h2>
+        </h1>
 
         <p className="landing-sub">
           Answer a few questions and we'll help you figure out what's driving it
@@ -141,7 +141,7 @@ export default function Landing({ setScreen, intake, update }) {
           className="landing-stories"
           aria-label="Recent stories from the community"
         >
-          <h3 className="landing-stories-heading">From owners this week</h3>
+          <h2 className="landing-stories-heading">From owners this week</h2>
           <ul className="landing-stories-list">
             {stories.map((story, i) => {
               const meta = [story.dog_name, story.behavior_type]

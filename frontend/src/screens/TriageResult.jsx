@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import TriageBadge from "../components/TriageBadge.jsx";
 import { submitFollowup, submitFollowupQuestion } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import { rememberProfileSession } from "../profileHistory.js";
+import useReturnFocus from "../utils/useReturnFocus.js";
 
 function prefersMobileShare() {
   if (typeof navigator.share !== "function") return false;
@@ -53,6 +54,25 @@ export default function TriageResult({
   const [redGateDismissed, setRedGateDismissed] = useState(false);
 
   const [rootCauseExpanded, setRootCauseExpanded] = useState(false);
+
+  const headingRef = useRef(null);
+  const emailButtonRef = useRef(null);
+  const emailSavedRef = useRef(null);
+  const questionButtonRef = useRef(null);
+
+  useReturnFocus(followupLoading, emailButtonRef);
+  useReturnFocus(followupQuestionLoading, questionButtonRef);
+
+  // The button that was pressed leaves the page in both of these cases.
+  useEffect(() => {
+    if (redGateDismissed) headingRef.current?.focus({ preventScroll: true });
+  }, [redGateDismissed]);
+
+  useEffect(() => {
+    if (emailSaved && document.activeElement === document.body) {
+      emailSavedRef.current?.focus({ preventScroll: true });
+    }
+  }, [emailSaved]);
 
   useEffect(() => {
     setRootCauseExpanded(false);
@@ -176,9 +196,11 @@ export default function TriageResult({
     return (
       <div className="screen result-screen">
         <p className="result-salutation">A note</p>
-        <h2 className="result-behavior-heading">Something went wrong.</h2>
+        <h1 className="result-behavior-heading" tabIndex={-1}>
+          Something went wrong.
+        </h1>
         <section className="result-card" role="alert" aria-live="polite">
-          <p className="result-card-label">What happened</p>
+          <h2 className="result-card-label">What happened</h2>
           <p className="result-card-body">
             We couldn&apos;t hold onto your session, so we can&apos;t continue
             from here. It happens. Please start over and we&apos;ll try again.
@@ -209,11 +231,15 @@ export default function TriageResult({
           <span className="result-red-gate__eyebrow">
             This deserves a real person
           </span>
-          <h2 id="red-gate-heading" className="result-red-gate__heading">
+          <h1
+            id="red-gate-heading"
+            className="result-red-gate__heading"
+            tabIndex={-1}
+          >
             {hasDogName
               ? `${dogName} needs professional support before anything else.`
               : "Your dog needs professional support before anything else."}
-          </h2>
+          </h1>
           <p id="red-gate-body" className="result-red-gate__body">
             What you&apos;re describing goes beyond what any app should advise
             on. The most important thing you can do right now is contact a
@@ -250,19 +276,25 @@ export default function TriageResult({
             <p className="result-salutation">Here&apos;s what we&apos;re seeing.</p>
           )}
 
-          <div className="result-badge-row">
+          <div id="result-severity" className="result-badge-row">
             <TriageBadge severity={result.severity} label={result.severity_label} />
           </div>
 
-          <h2 className="result-behavior-heading">
+          {/* The severity sits above the heading, so read it along with it. */}
+          <h1
+            ref={headingRef}
+            className="result-behavior-heading"
+            tabIndex={-1}
+            aria-describedby="result-severity"
+          >
             {result.behavior_classification}
-          </h2>
+          </h1>
 
           {/* What's probably going on — first paragraph of the letter */}
           <section className="result-card" aria-labelledby="label-root-cause">
-            <p id="label-root-cause" className="result-card-label">
+            <h2 id="label-root-cause" className="result-card-label">
               What&apos;s probably going on
-            </p>
+            </h2>
             <p className="result-card-body">
               {rootCauseSplit.preview}
               {rootCauseExpanded && rootCauseSplit.hasMore ? (
@@ -302,9 +334,9 @@ export default function TriageResult({
             className="result-card result-card--first-step"
             aria-labelledby="label-first-step"
           >
-            <p id="label-first-step" className="result-card-label">
+            <h2 id="label-first-step" className="result-card-label">
               What to try today
-            </p>
+            </h2>
             <p className="result-card-body">{result.first_step}</p>
             {sourceLinks.length > 0 ? (
               <p className="result-source-note">
@@ -334,7 +366,7 @@ export default function TriageResult({
             <div className="result-section-2-inner">
               {!emailSaved ? (
                 <div className="followup-section follow-up-section email-section">
-                  <h3>Want us to check in after 7 days?</h3>
+                  <h2>Want us to check in after 7 days?</h2>
                   <p>
                     We&apos;ll email you to see how things are going and
                     whether {hasDogName ? dogName : "your dog"} is still home.
@@ -348,8 +380,10 @@ export default function TriageResult({
                       onChange={(e) => setEmail(e.target.value)}
                       disabled={followupLoading}
                       autoComplete="email"
+                      aria-label="Your email address"
                     />
                     <button
+                      ref={emailButtonRef}
                       type="button"
                       className="btn btn-primary"
                       disabled={
@@ -367,7 +401,7 @@ export default function TriageResult({
                     </p>
                   )}
                   {followupError && (
-                    <p className="error-text">{followupError}</p>
+                    <p className="error-text" role="alert">{followupError}</p>
                   )}
                   <div className="friend-share-link-row">
                     <button
@@ -389,7 +423,12 @@ export default function TriageResult({
                 </div>
               ) : (
                 <div className="followup-section followup-section--success follow-up-section">
-                  <p className="followup-success-message">
+                  <p
+                    ref={emailSavedRef}
+                    className="followup-success-message"
+                    role="status"
+                    tabIndex={-1}
+                  >
                     We&apos;ll check in on{" "}
                     {hasDogName ? dogName : "your dog"} in 7 days.
                   </p>
@@ -417,14 +456,14 @@ export default function TriageResult({
                 className="result-card result-card--followup"
                 aria-labelledby="followup-question-heading"
               >
-                <p
+                <h2
                   id="followup-question-heading"
                   className="result-card-label"
                 >
                   Have a specific question about{" "}
                   {hasDogName ? `${dogNameSentenceCase}'s` : "your dog's"}{" "}
                   situation?
-                </p>
+                </h2>
                 <div className="followup-row">
                   <input
                     type="text"
@@ -432,6 +471,7 @@ export default function TriageResult({
                     placeholder="Type your question..."
                     value={followupQuestion}
                     onChange={(e) => setFollowupQuestion(e.target.value)}
+                    aria-labelledby="followup-question-heading"
                     disabled={
                       !hasSessionId ||
                       hasAskedFollowupQuestion ||
@@ -445,6 +485,7 @@ export default function TriageResult({
                     }}
                   />
                   <button
+                    ref={questionButtonRef}
                     type="button"
                     className="btn btn-primary"
                     disabled={
@@ -459,13 +500,18 @@ export default function TriageResult({
                   </button>
                 </div>
                 {followupQuestionError ? (
-                  <p className="error-text">{followupQuestionError}</p>
+                  <p className="error-text" role="alert">
+                    {followupQuestionError}
+                  </p>
                 ) : null}
-                {followupQuestionAnswer ? (
-                  <div className="followup-answer result-card-markdown">
-                    <ReactMarkdown>{followupQuestionAnswer}</ReactMarkdown>
-                  </div>
-                ) : null}
+                {/* Always on the page, so a screen reader notices the answer. */}
+                <div role="status">
+                  {followupQuestionAnswer ? (
+                    <div className="followup-answer result-card-markdown">
+                      <ReactMarkdown>{followupQuestionAnswer}</ReactMarkdown>
+                    </div>
+                  ) : null}
+                </div>
               </section>
             </div>
           </div>

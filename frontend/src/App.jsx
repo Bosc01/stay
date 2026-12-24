@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Landing from "./screens/Landing.jsx";
 import Question1 from "./screens/Question1.jsx";
@@ -11,8 +11,18 @@ import StayHeaderLogo from "./components/StayHeaderLogo.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { logFunnelEvent } from "./api.js";
 import { getProfileSessionIds } from "./profileHistory.js";
+import usePageTitle from "./utils/usePageTitle.js";
 
 const SCREENS = ["landing", "q1", "q2", "q3", "result", "ask"];
+
+// Landing keeps the default title.
+const PAGE_TITLES = {
+  q1: "Question 1 of 3",
+  q2: "Question 2 of 3",
+  q3: "Question 3 of 3",
+  result: "Your result",
+  ask: "Ask a question",
+};
 
 const INITIAL_INTAKE = {
   behavior_type: "",
@@ -38,6 +48,10 @@ export default function App() {
   const [intake, setIntake] = useState(INITIAL_INTAKE);
   const [result, setResult] = useState(null);
   const [showIosInstallBanner, setShowIosInstallBanner] = useState(false);
+  const mainRef = useRef(null);
+  const shownScreenRef = useRef(screen);
+
+  usePageTitle(PAGE_TITLES[screen]);
 
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get("ref")?.trim();
@@ -75,6 +89,12 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Each screen replaces the last one, so the pressed button is gone. Start
+    // keyboard and screen reader users at the new heading, but leave the first
+    // page load alone.
+    if (shownScreenRef.current === screen) return;
+    shownScreenRef.current = screen;
+    mainRef.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [screen]);
 
   const update = (fields) => setIntake((prev) => ({ ...prev, ...fields }));
@@ -136,6 +156,7 @@ export default function App() {
           </button>
         </header>
         <main
+          ref={mainRef}
           className={`app-main${
             screen === "result" ? " app-main--letter" : ""
           }`}

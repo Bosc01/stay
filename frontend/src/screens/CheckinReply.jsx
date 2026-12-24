@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { fetchFollowupSession, logFunnelEvent, submitCheckinReply } from "../api.js";
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
+import usePageTitle from "../utils/usePageTitle.js";
 
 /**
  * Landing for the one-tap links in the check-in emails:
@@ -23,6 +24,8 @@ export default function CheckinReply() {
   const titleRef = useRef(null);
   const [dogName, setDogName] = useState("your dog");
   const [state, setState] = useState("saving");
+
+  usePageTitle("Check-in");
 
   useEffect(() => {
     let cancelled = false;
@@ -79,33 +82,33 @@ export default function CheckinReply() {
 
   let body;
   if (state === "saving") {
-    body = <h2 className="week-one-checkin__title">One second, saving that...</h2>;
+    body = <h1 className="week-one-checkin__title">One second, saving that...</h1>;
   } else if (state === "bad-link") {
     body = (
       <>
-        <h2 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
+        <h1 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
           That link did not carry your answer
-        </h2>
+        </h1>
         <p className="subtitle">Open the link from your check-in email again.</p>
       </>
     );
   } else if (state === "error") {
     body = (
       <>
-        <h2 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
+        <h1 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
           Something went wrong, try again
-        </h2>
+        </h1>
         <p className="subtitle">Tap the link in your email once more.</p>
       </>
     );
   } else {
     body = (
       <>
-        <h2 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
+        <h1 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
           {stillHome === false
             ? "Thank you for telling us. We're sorry it went that way."
             : `Thank you. It's good to know ${dogName} is still home.`}
-        </h2>
+        </h1>
         <p className="shelter-page__back" style={{ marginTop: 24 }}>
           <Link to="/">
             {stillHome === false
