@@ -1,49 +1,53 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { matchFoundDog, PAWMATCH_URL } from "../api.js";
-import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
 
-// Only DogFaceNet gallery photos may be shown (CC BY 4.0, attributed below). A PetFace
-// gallery is shown as dog IDs and scores only, under the PetFace authors' terms.
-const IMAGE_GALLERIES = new Set(["dogfacenet"]);
+const AUSTIN_FOUND_PET = "https://www.austintexas.gov/animal-services/found-pet";
+const HUMANE_WORLD = "https://www.humaneworld.org/en/resources/how-safely-help-stray-animal";
+
+// Each step says only what its linked sources say.
+const STEPS = [
+  {
+    heading: "Stay safe around a scared dog",
+    body:
+      "A scared dog may crouch, tuck its tail, flatten its ears, or look away. Do not reach out to pet it. If it comes up to you, stay quiet and still, and do not run. If you cannot hold the dog safely, call your local animal control. In Austin, call 3-1-1 if the dog is sick or injured.",
+    sources: [
+      ["ASPCA: dog bite prevention", "https://www.aspca.org/pet-care/dog-care/dog-bite-prevention"],
+      ["Humane World for Animals: helping a stray", HUMANE_WORLD],
+      ["Austin Animal Services: found a pet", AUSTIN_FOUND_PET],
+    ],
+  },
+  {
+    heading: "Check for a tag",
+    body:
+      "If the dog is calm and lets you come close, look for a tag on its collar. It may show the owner's name and phone number. Keep the collar and the tag.",
+    sources: [
+      ["ASPCA: ID tags and lost pets", "https://www.aspca.org/pet-care/general-pet-care/finding-lost-pet"],
+      ["Humane World for Animals: helping a stray", HUMANE_WORLD],
+    ],
+  },
+  {
+    heading: "Ask for a free microchip scan",
+    body:
+      "A microchip can lead to the owner even when there is no collar. Most vet clinics and animal shelters have a scanner, and they will usually scan a pet for free. In Austin, a fire station can scan too.",
+    sources: [
+      ["Best Friends Animal Society: microchips", "https://bestfriends.org/pet-care-resources/using-pet-microchips-find-lost-pets"],
+      ["Austin Animal Services: found a pet", AUSTIN_FOUND_PET],
+    ],
+  },
+  {
+    heading: "Report the dog to your local shelter",
+    body:
+      "Do this even if you plan to keep the dog while you look, because the owner may call the shelter. In Austin, the city asks you to post the dog on Petco Love Lost, and to bring it to the shelter only if it is sick, injured, or in danger, or if you cannot keep it safely.",
+    sources: [
+      ["ASPCA: find your local shelter", "https://www.aspca.org/adopt-pet/find-shelter"],
+      ["Humane World for Animals: helping a stray", HUMANE_WORLD],
+      ["Austin Animal Services: found a pet", AUSTIN_FOUND_PET],
+    ],
+  },
+];
 
 export default function FoundADog() {
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  // The preview stays in this browser tab; nothing is saved.
-  useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  const onSubmit = async (event) => {
-    event.preventDefault();
-    if (!file) return;
-    setLoading(true);
-    setError(null);
-    setResult(null);
-    try {
-      setResult(await matchFoundDog(file));
-    } catch (e) {
-      setError(sanitizeApiErrorMessage(e.message || "Matching failed."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const showImages = result && IMAGE_GALLERIES.has(result.gallery);
-
   return (
     <div className="app">
       <div className="app-frame">
@@ -52,77 +56,43 @@ export default function FoundADog() {
             <StayHeaderLogo />
           </Link>
         </header>
-        <main className="app-main found-dog-page">
-          <h1 className="found-dog-page__headline">Found a dog?</h1>
+        <main className="app-main app-main--wide">
+          <article className="case-article found-dog">
+            <h1 className="result-behavior-heading">Found a dog?</h1>
 
-          <p className="found-dog-page__demo" role="note">
-            <strong>This is a demo.</strong> It compares your photo with a public
-            research collection of dog photos, not with real lost-dog reports.
-            Your photo is used once to find similar dogs and is never stored, and
-            nothing else about you is collected.
-          </p>
+            <ol className="found-dog__steps">
+              {STEPS.map(({ heading, body, sources }) => (
+                <li key={heading} className="case-article__section">
+                  <h2 className="case-article__heading">{heading}</h2>
+                  <p className="case-article__body">{body}</p>
+                  <ul className="found-dog__sources" aria-label="Sources">
+                    {sources.map(([label, url]) => (
+                      <li key={url}>
+                        <a href={url}>{label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
 
-          {PAWMATCH_URL ? (
-            <form className="found-dog-page__form" onSubmit={onSubmit}>
-              <label className="found-dog-page__upload">
-                A clear photo of the dog&apos;s face
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    setFile(e.target.files?.[0] ?? null);
-                    setResult(null);
-                  }}
-                />
-              </label>
-              {preview ? (
-                <img className="found-dog-page__preview" src={preview} alt="The photo you chose" />
-              ) : null}
-              <button type="submit" className="btn btn-primary" disabled={!file || loading}>
-                {loading ? "Matching…" : "Find similar dogs"}
-              </button>
-            </form>
-          ) : (
-            <p className="error-text">The matching demo is not available right now.</p>
-          )}
-
-          {error ? <p className="error-text">{error}</p> : null}
-
-          {result ? (
-            <section className="found-dog-page__results" aria-live="polite">
-              <p className="found-dog-page__confidence">
-                {result.confidence === "confident_match"
-                  ? "The top result is a confident match."
-                  : "No confident match. These are the most similar dogs."}
+            <section className="found-dog__demo" aria-labelledby="pawmatch-title">
+              <h2 className="case-article__heading" id="pawmatch-title">
+                Try the PawMatch demo
+              </h2>
+              <p className="case-article__body">
+                PawMatch is a research demo. It compares a dog photo with a research
+                gallery. <strong>It does not search real lost-dog reports</strong>, so it
+                cannot find the owner.
               </p>
-              {result.face?.note ? <p className="found-dog-page__muted">{result.face.note}</p> : null}
-              <ol className="found-dog-page__matches">
-                {result.matches.map((m) => (
-                  <li key={m.dog_id} className="found-dog-page__match">
-                    {showImages && m.image_url ? (
-                      <img src={`${PAWMATCH_URL}${m.image_url}`} alt={`Dog ${m.dog_id}`} loading="lazy" />
-                    ) : null}
-                    <span>Dog {m.dog_id}</span>
-                    <span className="found-dog-page__muted">similarity {m.score.toFixed(3)}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="found-dog-page__muted">{result.confidence_calibration}</p>
-              {result.gallery !== "dogfacenet" ? (
-                <p className="found-dog-page__muted">{result.attribution}</p>
-              ) : null}
+              <p className="case-article__body">
+                The first visit downloads 97 MB. Your photo stays on your device.
+              </p>
+              <a className="btn btn-secondary" href="https://bosc01.github.io/pawmatch/">
+                Open the PawMatch demo
+              </a>
             </section>
-          ) : null}
-
-          <p className="found-dog-page__attribution">
-            Gallery photos: DogFaceNet, licensed CC BY 4.0. Guillaume Mougeot,
-            &ldquo;The DogFaceNet datasets&rdquo;, Zenodo, 2024,{" "}
-            <a href="https://doi.org/10.5281/zenodo.12578449">doi:10.5281/zenodo.12578449</a>.
-            Face detector trained on the Oxford-IIIT Pet dataset, licensed{" "}
-            <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. O. M. Parkhi,
-            A. Vedaldi, A. Zisserman, C. V. Jawahar, &ldquo;Cats and Dogs&rdquo;, CVPR 2012.
-            Matching by PawMatch.
-          </p>
+          </article>
         </main>
         <SiteFooter />
       </div>
