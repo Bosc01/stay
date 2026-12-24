@@ -3,6 +3,7 @@ import ProgressBar from "../components/ProgressBar.jsx";
 import TriageSkeleton from "../components/TriageSkeleton.jsx";
 import { submitTriage } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
+import useReturnFocus from "../utils/useReturnFocus.js";
 
 const ALREADY_TRIED_SUPPORT_KEYWORDS = [
   "surrender",
@@ -41,6 +42,19 @@ export default function Question3({
   const [triedShakeKey, setTriedShakeKey] = useState(0);
   const [showSupportBanner, setShowSupportBanner] = useState(false);
   const supportBannerLockedRef = useRef(false);
+  const triedInputRef = useRef(null);
+  const submitRef = useRef(null);
+
+  const triedMissing =
+    triedShakeKey > 0 && !String(intake.already_tried || "").trim();
+
+  useReturnFocus(loading, submitRef);
+
+  useEffect(() => {
+    // The new key replaces the textarea to replay the shake, so focus it here,
+    // after the swap.
+    if (triedShakeKey > 0) triedInputRef.current?.focus();
+  }, [triedShakeKey]);
 
   useEffect(() => {
     try {
@@ -96,7 +110,6 @@ export default function Question3({
     if (loading) return;
     if (!String(intake.already_tried || "").trim()) {
       setTriedShakeKey((k) => k + 1);
-      document.getElementById("already-tried-input")?.focus();
       return;
     }
     void handleSubmit();
@@ -104,26 +117,36 @@ export default function Question3({
 
   return (
     <div className="screen">
+      <h1 className="visually-hidden" tabIndex={-1}>
+        Question 3 of 3
+      </h1>
       <ProgressBar step={currentStep} total={4} />
+
+      {/* Always on the page, so a screen reader notices when the text changes. */}
+      <p className="visually-hidden" role="status">
+        {loading
+          ? "Reading your answers. This usually takes about 10 seconds."
+          : ""}
+      </p>
 
       {loading ? (
         <div className="result-screen triage-loading">
           <TriageSkeleton />
-          <p className="triage-loading__caption" aria-live="polite">
+          <p className="triage-loading__caption" aria-hidden="true">
             This usually takes about 10 seconds.
           </p>
         </div>
       ) : (
         <>
-          <h2 className="section-heading">What have you tried so far?</h2>
-          <p className="subtitle">
+          <h2 id="tried-heading" className="section-heading">What have you tried so far?</h2>
+          <p id="tried-hint" className="subtitle">
             Tell us about any training, vet visits, or changes you&apos;ve already
             made.
           </p>
 
           <div className="q-field q-field--tight">
-            <p className="field-label">Has your dog seen a trainer?</p>
-            <div className="q-pill-row">
+            <p id="trainer-label" className="field-label">Has your dog seen a trainer?</p>
+            <div className="q-pill-row" role="group" aria-labelledby="trainer-label">
               {PRIOR_TRAINING_OPTIONS.map((opt) => {
                 const selected = intake.prior_training === opt;
                 return (
@@ -139,6 +162,7 @@ export default function Question3({
                       })
                     }
                     disabled={loading}
+                    aria-pressed={selected}
                   >
                     {opt}
                   </button>
@@ -160,17 +184,28 @@ export default function Question3({
           >
             <textarea
               id="already-tried-input"
+              ref={triedInputRef}
               className="text-input text-input--tall"
               placeholder="e.g. We tried a trainer for 3 sessions, vet said no medical issues..."
               value={intake.already_tried}
               onChange={(e) => update({ already_tried: e.target.value })}
               disabled={loading}
+              required
+              aria-labelledby="tried-heading"
+              aria-describedby={triedMissing ? "tried-error tried-hint" : "tried-hint"}
+              aria-invalid={triedMissing ? "true" : undefined}
             />
+            {/* The shake is the visible version of this message. */}
+            {triedMissing ? (
+              <p id="tried-error" className="visually-hidden">
+                Please tell us what you have tried so far.
+              </p>
+            ) : null}
           </div>
         </>
       )}
 
-      {error && <p className="error-text">{error}</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
 
       <div className="nav-row nav-row--question">
         <button
@@ -182,6 +217,7 @@ export default function Question3({
           Back
         </button>
         <button
+          ref={submitRef}
           type="button"
           className={`btn btn-primary question-primary-btn${
             loading ? " btn-analyzing" : ""

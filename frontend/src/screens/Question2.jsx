@@ -53,14 +53,22 @@ export default function Question2({ intake, update, setScreen, currentStep }) {
 
   return (
     <div className="screen">
+      <h1 className="visually-hidden" tabIndex={-1}>
+        Question 2 of 3
+      </h1>
       <ProgressBar step={currentStep} total={4} />
 
       <div className="q-section q-section--first">
-        <h2 className="section-heading">When does it happen?</h2>
-        <p className="subtitle">Select all triggers that apply.</p>
+        <h2 id="triggers-heading" className="section-heading">When does it happen?</h2>
+        <p id="triggers-hint" className="subtitle">Select all triggers that apply.</p>
 
         <div>
-          <div className="option-grid question-flow-option-grid">
+          <div
+            className="option-grid question-flow-option-grid"
+            role="group"
+            aria-labelledby="triggers-heading"
+            aria-describedby="triggers-hint"
+          >
             {TRIGGERS.map((t) => (
               <OptionButton
                 key={t}
@@ -88,11 +96,18 @@ export default function Question2({ intake, update, setScreen, currentStep }) {
       </div>
 
       <div className="q-section">
-        <h2 className="section-heading">How long has this been going on?</h2>
-        <p className="subtitle">Select the closest estimate.</p>
+        <h2 id="duration-heading" className="section-heading">
+          How long has this been going on?
+        </h2>
+        <p id="duration-hint" className="subtitle">Select the closest estimate.</p>
 
         <div>
-          <div className="option-grid">
+          <div
+            className="option-grid"
+            role="group"
+            aria-labelledby="duration-heading"
+            aria-describedby="duration-hint"
+          >
             {DURATIONS.map((d) => (
               <OptionButton
                 key={d}
@@ -106,7 +121,7 @@ export default function Question2({ intake, update, setScreen, currentStep }) {
             ))}
           </div>
           {durationError ? (
-            <p className="error-text">{durationError}</p>
+            <p className="error-text" role="alert">{durationError}</p>
           ) : null}
         </div>
       </div>
