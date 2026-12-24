@@ -27,7 +27,7 @@ export default function SiteFooter({ className = "" }) {
             </li>
             <li>
               <Link to="/impact" className="site-footer__link">
-                Pilot impact
+                Impact
               </Link>
             </li>
           </ul>
