@@ -2,14 +2,15 @@ name: Triage evals
 
 # Runs the live safety cases when something that shapes a triage changes, and fails when
 # safety recall is below 100%. Each run calls the API and costs money, so it does not run
-# on other pull requests. Needs the ANTHROPIC_API_KEY repository secret.
+# on other pull requests. Needs the OPENAI_API_KEY or ANTHROPIC_API_KEY repository secret.
 on:
   pull_request:
     paths:
       - "backend/prompts/**"
       - "backend/knowledge/**"
       - "backend/retrieval.py"
-      - "backend/routes/triage.py"  # also holds the model name
+      - "backend/routes/triage.py"
+      - "backend/llm.py"  # holds the model names
   workflow_dispatch:
     inputs:
       scope:
@@ -32,6 +33,7 @@ jobs:
     timeout-minutes: 30
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       # The eval never touches the database. The import needs the names to exist.
       SUPABASE_URL: https://unused.supabase.co
       SUPABASE_KEY: unused
@@ -40,8 +42,8 @@ jobs:
 
       - name: Check the API key
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::error::ANTHROPIC_API_KEY is not set for this repository, so the safety gate cannot run."
+          if [ -z "$ANTHROPIC_API_KEY$OPENAI_API_KEY" ]; then
+            echo "::error::No model API key is set for this repository, so the safety gate cannot run."
             exit 1
           fi
 
