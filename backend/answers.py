@@ -42,7 +42,7 @@ SCHEMA = {
 
 
 # In some answers the model closes a quote or a brace that it never opened.
-_STRAY_END = re.compile(r"""(?<=[.!?])["'”’}\]\s]+$""")
+_STRAY_END = re.compile(r"(?<=[.!?])\W+$")
 _SPECIALIST = re.compile(r"\b(certified|behaviou?rists?|behaviou?r consultants?)\b", re.I)
 _WAVED_AWAY = re.compile(r"\b(no|not|without|instead)\b|n't\b", re.I)
 
@@ -77,12 +77,16 @@ def without_stray_end(answer: str) -> str:
     if not tail:
         return answer
     body = answer[: tail.start()]
+    if set(tail[0]) & set("{}[]"):
+        return body  # leftover JSON, such as ”}}'}  --;
+    if not set(tail[0]) <= set("\"'”’ "):
+        return answer
     closes_a_quote = (
         body.count("“") > body.count("”")
         or body.count('"') % 2
         or re.search(r"(?:^|\s)['‘](?!.*['’](?:\s|$))", body, re.S)
     )
-    return answer if closes_a_quote and not set(tail[0]) & set("}]") else body
+    return answer if closes_a_quote else body
 
 
 def opens_with_specialist(answer: str) -> bool:
