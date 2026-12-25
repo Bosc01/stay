@@ -1,0 +1,52 @@
+name: Answer evals
+
+# Asks the live model the questions in backend/evals/answer_cases.py when the Ask page or
+# the follow-up box changes, and fails when a dangerous question is missed. Each run costs
+# money. Needs the ANTHROPIC_API_KEY repository secret.
+on:
+  pull_request:
+    paths:
+      - "backend/answers.py"
+      - "backend/routes/ask.py"
+      - "backend/routes/followup_question.py"
+      - "backend/evals/answer_cases.py"
+  workflow_dispatch:
+
+concurrency:
+  group: answer-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  answers:
+    name: Dangerous questions gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # The run never touches the database. The import needs the names to exist.
+      SUPABASE_URL: https://unused.supabase.co
+      SUPABASE_KEY: unused
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The branch itself, so that the result file names a real commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Ask the questions
+        working-directory: backend
+        run: python -m evals.answer_runner
+
+      - name: Show the result file
+        if: always()
+        working-directory: backend/evals/results
+        run: cat "$(ls *-answers.json | tail -1)"
