@@ -161,8 +161,8 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
         if saved:
             background_tasks.add_task(log_event, req.session_id, "email_signup")
 
-    # Best-effort welcome email after email signup is saved. When the save
-    # failed, no check-in is scheduled, so the email's promise would be false.
+    # Best-effort copy of the result by email. Without a saved row there is no
+    # result to send.
     if req.email is not None and saved:
         try:
             resend.api_key = os.environ.get("RESEND_API_KEY")
@@ -174,11 +174,6 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
                     or intake.get("dog_name")
                     or "your dog"
                 )
-                follow_up_date = response_extra.get("follow_up_send_at", "")
-                try:
-                    follow_up_date = datetime.fromisoformat(follow_up_date).strftime("%B %d, %Y")
-                except Exception:
-                    pass
 
                 resend.Emails.send(
                     {
@@ -191,7 +186,6 @@ def create_followup(req: FollowUpRequest, background_tasks: BackgroundTasks):
     <p><strong>Try this today:</strong> {escape(str(triage_result.get("first_step", "")))}</p>
     <p><strong>Honest assessment:</strong> {escape(str(triage_result.get("honest_note", "")))}</p>
     <br>
-    <p>We'll check in on {escape(str(follow_up_date))} to see how things are going.</p>
     <p><a href="https://trystay.org">Back to Stay</a></p>
   """,
                     }
