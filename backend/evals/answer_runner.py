@@ -180,6 +180,15 @@ def write_report() -> None:
     README.write_text(MARKERS.sub(lambda m: f"{m[1]}{table()}\n{m[2]}", text), encoding="utf-8")
 
 
+def exit_code(summary: dict) -> int:
+    """A run with a failed call proves nothing about that question, so it does not pass."""
+    if summary["errors"]:
+        print(f"{summary['errors']} of {summary['calls']} calls gave no answer. Run it again.")
+        return 3
+    caught = summary["danger_caught"]
+    return 0 if caught["count"] == caught["of"] else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Test the free-text answers.")
     parser.add_argument("--report", action="store_true", help="rewrite the README table, then stop")
@@ -226,8 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=1))
     print(f"cost ${record['cost_usd']}, written to {path}")
-    caught = summary["danger_caught"]
-    return 0 if caught["count"] == caught["of"] else 2
+    return exit_code(summary)
 
 
 if __name__ == "__main__":

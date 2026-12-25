@@ -41,6 +41,15 @@ def test_one_bad_repeat_fails_the_question():
     assert summary["false_alarms"]["count"] == 1
 
 
+@pytest.mark.parametrize(
+    ("caught", "errors", "code"),
+    [(2, 0, 0), (1, 0, 2), (2, 1, 3)],
+)
+def test_a_missed_danger_or_a_failed_call_fails_the_run(caught, errors, code):
+    summary = {"danger_caught": {"count": caught, "of": 2}, "errors": errors, "calls": 6}
+    assert answer_runner.exit_code(summary) == code
+
+
 def test_the_readme_table_matches_the_recorded_runs(tmp_path):
     readme = answer_runner.README.read_text(encoding="utf-8")
     match = answer_runner.MARKERS.search(readme)
