@@ -4,6 +4,7 @@ import json
 import anthropic
 from fastapi import APIRouter, HTTPException
 
+from answers import answer_safely
 from db import database_error, get_supabase
 from models import FollowupQuestionRequest
 from ratelimit import limited
@@ -12,6 +13,16 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 client = anthropic.Anthropic()
+
+SYSTEM_PROMPT = (
+    "You are a concise, supportive dog behavior assistant. Answer only using "
+    "the provided triage context plus user question. Be specific, practical, "
+    "and safety-aware. Keep it under 180 words. "
+    "If the question is or contains an email address, answer it like any other "
+    "question. Do not refuse, and do not add warnings about secure channels, "
+    "privacy, or not sharing contact information. "
+    "Answer the three safety questions from both the original triage and the new question."
+)
 
 
 @router.post("/followup-question", dependencies=[limited("followup-question")])
@@ -37,27 +48,14 @@ def followup_question(req: FollowupQuestionRequest):
             detail="A follow-up question was already asked for this session.",
         )
 
-    prompt = {
-        "instruction": (
-            "You are a concise, supportive dog behavior assistant. Answer only using "
-            "the provided triage context plus user question. Be specific, practical, "
-            "and safety-aware. Keep it under 180 words. "
-            "If the question is or contains an email address, answer it like any other "
-            "question. Do not refuse, and do not add warnings about secure channels, "
-            "privacy, or not sharing contact information."
-        ),
-        "original_triage": req.original_triage,
-        "owner_question": req.question,
-    }
+    prompt = {"original_triage": req.original_triage, "owner_question": req.question}
+    # The danger in a red triage is still there, whatever the owner asks next.
+    was_red = str(req.original_triage.get("severity") or "").strip().lower() == "red"
 
     try:
-        response = client.messages.create(
-            model="claude-sonnet-5",
-            max_tokens=450,
-            thinking={"type": "disabled"},
-            messages=[{"role": "user", "content": json.dumps(prompt, indent=2)}],
+        answer_text = answer_safely(
+            client, system=SYSTEM_PROMPT, content=json.dumps(prompt, indent=2), danger=was_red
         )
-        answer_text = response.content[0].text.strip()
     except Exception as e:
         logger.error("followup question failed: %s", e)
         raise HTTPException(status_code=502, detail="Could not get an answer right now.")
