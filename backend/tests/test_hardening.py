@@ -1,5 +1,7 @@
 """Limits on the routes that cost money or send email, and what errors reveal."""
 
+import json
+
 import pytest
 
 import main
@@ -43,7 +45,9 @@ def test_costly_routes_stop_a_client_over_the_limit(client, path):
 
 
 def test_each_route_has_its_own_allowance(client, monkeypatch):
-    monkeypatch.setattr(ask_module, "client", FakeClaude("Try a treat."))
+    calm = {"bite_broke_skin": False, "child_at_risk": False, "owner_afraid": False}
+    reply = json.dumps({"safety_check": calm, "answer": "Try a treat."})
+    monkeypatch.setattr(ask_module, "client", FakeClaude(reply))
     for _ in range(ratelimit.RATE_LIMIT):
         client.post("/followup", json={})
     assert client.post("/ask", json={"question": "Why does he bark?"}).json() == {

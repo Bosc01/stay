@@ -3,6 +3,7 @@ import logging
 import anthropic
 from fastapi import APIRouter, HTTPException
 
+from answers import answer_safely
 from models import AskRequest
 from ratelimit import limited
 
@@ -23,14 +24,7 @@ SYSTEM_PROMPT = (
 @router.post("/ask", dependencies=[limited("ask")])
 def ask(req: AskRequest):
     try:
-        response = client.messages.create(
-            model="claude-sonnet-5",
-            max_tokens=500,
-            thinking={"type": "disabled"},
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": req.question}],
-        )
-        answer_text = response.content[0].text.strip()
+        answer_text = answer_safely(client, system=SYSTEM_PROMPT, content=req.question)
     except Exception as e:
         logger.error("ask failed: %s", e)
         raise HTTPException(status_code=502, detail="Could not get an answer right now.")
