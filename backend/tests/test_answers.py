@@ -214,3 +214,25 @@ def test_a_good_week_without_a_note_costs_no_model_call(check_in, note):
 def test_a_good_week_is_saved_when_the_note_cannot_be_checked(check_in):
     advice, _ = check_in("not json", "not json", score=4, note="A note.")
     assert advice is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [
+        ("Fix it the right way.”}}", "Fix it the right way."),
+        ("Do not push him off.'", "Do not push him off."),
+        ("It gets clear.}", "It gets clear."),
+        ("It fits in later.”}}'}  --;", "It fits in later."),
+        ("Good luck! 🐾", "Good luck! 🐾"),
+        ("Go slowly...", "Go slowly..."),
+        ("(More on this below.)", "(More on this below.)"),
+        ('He says "back off."', 'He says "back off."'),
+        ("He says “back off.”", "He says “back off.”"),
+        ("It is just 'how beagles are.'", "It is just 'how beagles are.'"),
+        ("Say 'off' and don't push him.'", "Say 'off' and don't push him."),
+        ("Try a crate (42 inches).", "Try a crate (42 inches)."),
+        ("Toss a treat.", "Toss a treat."),
+    ],
+)
+def test_stray_closing_marks_are_dropped(raw, shown):
+    assert answers.without_stray_end(raw) == shown
