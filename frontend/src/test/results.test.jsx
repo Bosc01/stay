@@ -108,11 +108,11 @@ test("the email box has a label and focus moves to the confirmation", async () =
     screen.getByRole("textbox", { name: "Your email address" }),
     "owner@example.com"
   );
-  await user.click(button("Sign up"));
+  await user.click(button("Email me"));
   expect(await screen.findByRole("alert")).toHaveTextContent("The service is busy.");
 
   answer("POST /followup", { ok: true });
-  await user.click(button("Sign up"));
-  const saved = await screen.findByText("We'll check in on Bruno in 7 days.");
+  await user.click(button("Email me"));
+  const saved = await screen.findByText(/sending your results for Bruno now/);
   await waitFor(() => expect(saved).toHaveFocus());
 });

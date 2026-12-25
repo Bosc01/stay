@@ -5,7 +5,7 @@
 Stay is a free tool for dog owners who are close to giving up their dog over a
 behavior problem. An owner answers three short questions, and Stay explains
 what is likely driving the behavior and gives them one specific thing to try
-today. Thirty days later it checks back to see whether the dog is still home.
+today.
 
 It is live at [trystay.org](https://trystay.org). Owners find it directly. No
 shelter partner has signed on yet.
@@ -30,7 +30,7 @@ help.
    still cannot be used, it is logged and asked for once more, and never shown
    to the owner.
 4. The owner sees the result and can ask follow-up questions. If they leave an
-   email, they get a check-in after 7 days and another after 30.
+   email, they get a copy of the result.
 
 Some cases should never get home advice first. If the intake mentions a bite
 that broke skin, a child involved, or an owner who is afraid of their dog, the
@@ -56,8 +56,8 @@ the follow-up box, and the weekly check-in follow the same rule through
   cases against the live model, three times each, and fails if one is missed.
   See [How the triage is evaluated](#how-the-triage-is-evaluated).
 - **Prompt caching.** The static system prompt sits before the cache
-  boundary, which cut per-request token cost by 75%, confirmed with
-  cache-hit telemetry.
+  boundary. In the latest saved run of all 104 cases, 61% of the input tokens
+  came from the cache.
 - **Rate limiting.** The limiter keyed on the address it saw, which behind
   the hosting proxy was the proxy itself, so every owner shared one bucket and
   one busy hour would have locked everyone out. It now reads the real client
@@ -160,10 +160,12 @@ often the model notices one.
 ## What we measure
 
 The one number that matters is the share of owners whose dog is still home
-30 days after their first triage. The 30-day email asks exactly that, and
-`backend/scripts/pilot_metrics.py` reports the answer next to the number of
-replies, because owners who reply may differ from owners who do not. How the
-check-ins run: [docs/check-ins.md](docs/check-ins.md).
+30 days after their first triage. It is not measured yet. The day 7 and day 30
+check-in emails are built and tested, but nothing sends them on a schedule, so
+the app does not promise them. `backend/scripts/pilot_metrics.py` will report
+the answers next to the number of replies, because owners who reply may differ
+from owners who do not. How to turn the emails on:
+[docs/check-ins.md](docs/check-ins.md).
 
 ## Run it locally
 

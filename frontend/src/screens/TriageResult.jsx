@@ -366,10 +366,11 @@ export default function TriageResult({
             <div className="result-section-2-inner">
               {!emailSaved ? (
                 <div className="followup-section follow-up-section email-section">
-                  <h2>Want us to check in after 7 days?</h2>
+                  <h2>Want a copy of this by email?</h2>
                   <p>
-                    We&apos;ll email you to see how things are going and
-                    whether {hasDogName ? dogName : "your dog"} is still home.
+                    We&apos;ll send what we found for{" "}
+                    {hasDogName ? dogName : "your dog"} and the first step to
+                    try.
                   </p>
                   <div className="followup-row">
                     <input
@@ -391,12 +392,12 @@ export default function TriageResult({
                       }
                       onClick={handleFollowupSubmit}
                     >
-                      {followupLoading ? "Saving..." : "Sign up"}
+                      {followupLoading ? "Sending..." : "Email me"}
                     </button>
                   </div>
                   {!hasSessionId && (
                     <p className="followup-hint">
-                      Email signup isn&apos;t available because this session
+                      Email isn&apos;t available because this session
                       wasn&apos;t saved. Your triage above is still valid.
                     </p>
                   )}
@@ -429,8 +430,9 @@ export default function TriageResult({
                     role="status"
                     tabIndex={-1}
                   >
-                    We&apos;ll check in on{" "}
-                    {hasDogName ? dogName : "your dog"} in 7 days.
+                    We&apos;re sending your results for{" "}
+                    {hasDogName ? dogName : "your dog"} now. If you do not see
+                    the email, check your spam folder.
                   </p>
                   <div className="friend-share-link-row">
                     <button
