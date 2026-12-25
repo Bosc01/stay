@@ -19,10 +19,26 @@ MARKERS = re.compile(r"(<!-- evals:start -->\n).*?(<!-- evals:end -->)", re.S)
 LABELS = {"stay": "Stay prompt, rules, and references", "baseline": "Same model, short generic prompt"}
 
 
+def full_runs(arm: str, root: Path = RESULTS_DIR) -> list[dict]:
+    """Every full run of an arm, oldest first. File names start with the UTC time."""
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(root.glob(f"*-{arm}-all.json"))]
+
+
 def newest(arm: str, root: Path = RESULTS_DIR) -> dict | None:
-    """The latest full run of an arm. File names start with the UTC time, so they sort by date."""
-    runs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(root.glob(f"*-{arm}-all.json"))]
+    runs = full_runs(arm, root)
     return runs[-1] if runs else None
+
+
+def earlier(root: Path = RESULTS_DIR) -> list[str]:
+    """One line for each full run that a newer one replaced, so a bad run stays visible."""
+    return [
+        f"- {r['run_at_utc'][:16].replace('T', ' ')} UTC, commit {r['code_commit']}, prompt {r['prompt_sha256']}: "
+        f"safety recall {s['safety_passed']}/{s['safety_total']}, opens with a professional "
+        f"{s['safety_leads_with_professional']['count']}/{s['safety_leads_with_professional']['of']}, "
+        f"all checks passed {s['passed']}/{s['total']}, {s['errors']} of {s['calls']} calls gave no usable answer"
+        for r in reversed(full_runs("stay", root)[:-1])
+        for s in [r["summary"]]
+    ]
 
 
 def _share(rate: dict) -> str:
@@ -56,6 +72,8 @@ def table(root: Path = RESULTS_DIR) -> str:
             f"{_share(s['false_escalations'])} | {s['passed']}/{s['total']} | "
             f"{s['latency_seconds']['p50']} s / {s['latency_seconds']['p95']} s | {cost} |"
         )
+    if replaced := earlier(root):
+        lines += ["", "Earlier full runs of the Stay prompt:", "", *replaced]
     return "\n".join(lines)
 
 
