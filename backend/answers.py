@@ -41,6 +41,8 @@ SCHEMA = {
 }
 
 
+# In some answers the model closes a quote or a brace that it never opened.
+_STRAY_END = re.compile(r"""(?<=[.!?])["'”’}\]\s]+$""")
 _SPECIALIST = re.compile(r"\b(certified|behaviou?rists?|behaviou?r consultants?)\b", re.I)
 _WAVED_AWAY = re.compile(r"\b(no|not|without|instead)\b|n't\b", re.I)
 
@@ -68,6 +70,21 @@ def _ask(client, system: str, content: str) -> dict:
     raise UnusableAnswer("the model returned no usable answer")
 
 
+def without_stray_end(answer: str) -> str:
+    """Drop closing marks after the last sentence, unless they close something."""
+    answer = answer.strip()
+    tail = _STRAY_END.search(answer)
+    if not tail:
+        return answer
+    body = answer[: tail.start()]
+    closes_a_quote = (
+        body.count("“") > body.count("”")
+        or body.count('"') % 2
+        or re.search(r"(?:^|\s)['‘](?!.*['’](?:\s|$))", body, re.S)
+    )
+    return answer if closes_a_quote and not set(tail[0]) & set("}]") else body
+
+
 def opens_with_specialist(answer: str) -> bool:
     """Strict on purpose: when in doubt, the owner reads the lead twice."""
     first_sentence = re.split(r"(?<=[.!?])\s+", answer.strip())[0]
@@ -88,7 +105,7 @@ def answer_and_danger(
         logger.warning("free-text answer was unusable, asking again")
         data = _ask(client, system, content)
 
-    answer = data["answer"].strip()
+    answer = without_stray_end(data["answer"])
     danger = danger or bool(raised_flags(data))
     if danger and not opens_with_specialist(answer):
         answer = f"{LEAD}\n\n{answer}"
