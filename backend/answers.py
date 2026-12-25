@@ -1,8 +1,8 @@
 """Free-text answers that follow the same safety rule as a triage.
 
-The Ask page, the follow-up box, and the weekly check-in all come through here. The model answers the three
-safety questions before it writes, and the code makes sure that a dangerous case opens
-with a professional.
+The Ask page, the follow-up box, and the weekly check-in all come through here. The model
+answers the three safety questions before it writes, and the code makes sure that a
+dangerous case opens with a professional.
 """
 
 import json
