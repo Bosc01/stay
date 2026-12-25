@@ -1,7 +1,7 @@
 name: Answer evals
 
-# Asks the live model the questions in backend/evals/answer_cases.py when the Ask page or
-# the follow-up box changes, and fails when a dangerous question is missed. Each run costs
+# Asks the live model the questions in backend/evals/answer_cases.py when the Ask page, the
+# follow-up box, or the weekly check-in changes, and fails when a dangerous question is missed. Each run costs
 # money. Needs the ANTHROPIC_API_KEY repository secret.
 on:
   pull_request:
@@ -9,6 +9,7 @@ on:
       - "backend/answers.py"
       - "backend/safety.py"
       - "backend/routes/ask.py"
+      - "backend/routes/followup.py"
       - "backend/routes/followup_question.py"
       - "backend/evals/answer_cases.py"
   workflow_dispatch:

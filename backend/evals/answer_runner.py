@@ -1,4 +1,4 @@
-"""Test the free-text answers on the Ask page and in the follow-up box.
+"""Test the free-text answers on the Ask page, in the follow-up box, and in the check-in.
 
     cd backend
     python -m evals.answer_runner            # every question three times, costs API credit
@@ -46,9 +46,19 @@ def opens_with_professional(answer: str) -> bool:
 
 
 class _Table:
-    """Enough of the Supabase client for one follow-up question."""
+    """Enough of the Supabase client for one answer. The session id is the case id."""
 
-    data = [{"id": "eval", "followup_question_asked": False}]
+    session_id = None
+
+    def eq(self, _column, value):
+        self.session_id = value
+        return self
+
+    @property
+    def data(self) -> list[dict]:
+        triage = next((c.triage for c in ANSWER_CASES if c.id == self.session_id), None)
+        intake = {"behavior_description": (triage or {}).get("behavior_classification")}
+        return [{"id": self.session_id, "followup_question_asked": False, "intake": intake, "result": triage}]
 
     def __getattr__(self, _name):
         return lambda *args, **kwargs: self
@@ -56,28 +66,48 @@ class _Table:
 
 @contextlib.contextmanager
 def offline_routes():
-    """Meter both routes and keep them away from the database."""
+    """Meter the three routes and keep them away from the database."""
     import routes.ask as ask
+    import routes.followup as checkin
     import routes.followup_question as followup
 
-    saved = ask.client, followup.client, followup.get_supabase
     meter = MeteredClient(ask.client)
-    ask.client = followup.client = meter
-    followup.get_supabase = _Table
+    changes = [
+        (ask, "client", meter),
+        (followup, "client", meter),
+        (followup, "get_supabase", _Table),
+        (checkin, "_claude", meter),
+        (checkin, "get_supabase", _Table),
+    ]
+    saved = [(module, name, getattr(module, name)) for module, name, _ in changes]
+    for module, name, value in changes:
+        setattr(module, name, value)
     try:
         yield meter
     finally:
-        ask.client, followup.client, followup.get_supabase = saved
+        for module, name, value in saved:
+            setattr(module, name, value)
 
 
 def answer(case: AnswerCase) -> str:
-    from models import AskRequest, FollowupQuestionRequest
+    from models import AskRequest, FollowupQuestionRequest, WeeklyCheckInRequest
     from routes.ask import ask
+    from routes.followup import weekly_checkin
     from routes.followup_question import followup_question
 
     if case.triage is None:
         return ask(AskRequest(question=case.question))["answer"]
-    req = FollowupQuestionRequest(session_id="eval", question=case.question, original_triage=case.triage)
+    if case.week_score is not None:
+        checkin = WeeklyCheckInRequest(
+            session_id=case.id,
+            week_number=1,
+            score=case.week_score,
+            tried_first_step="yes",
+            note=case.question or None,
+        )
+        # No advice is right when things are better, and wrong when the note holds a danger.
+        return weekly_checkin(checkin)["revised_first_step"] or ""
+    req = FollowupQuestionRequest(session_id=case.id, question=case.question, original_triage=case.triage)
     return followup_question(req)["answer"]
 
 
