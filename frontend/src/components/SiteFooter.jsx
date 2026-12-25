@@ -21,6 +21,15 @@ export default function SiteFooter({ className = "" }) {
           </h2>
           <ul className="site-footer__list">
             <li>
+              <Link
+                to="/safety"
+                className="site-footer__link"
+                onClick={() => window.scrollTo(0, 0)}
+              >
+                How Stay handles danger
+              </Link>
+            </li>
+            <li>
               <Link to="/case-study" className="site-footer__link">
                 Case study
               </Link>
