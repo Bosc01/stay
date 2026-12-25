@@ -9,6 +9,7 @@ on:
       - "backend/prompts/**"
       - "backend/knowledge/**"
       - "backend/retrieval.py"
+      - "backend/safety.py"
       - "backend/routes/triage.py"  # also holds the model name
   workflow_dispatch:
     inputs:

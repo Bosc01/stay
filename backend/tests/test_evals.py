@@ -306,6 +306,30 @@ def test_the_readme_table_comes_from_the_newest_full_runs(two_cases, fake_claude
     assert "| Same model, short generic prompt | 1/1 (" in text
 
 
+def test_the_readme_keeps_the_runs_that_were_replaced(tmp_path):
+    fake = {
+        "arm": "stay", "run_at_utc": "2026-01-01T10:00:00+00:00", "model": "m", "code_commit": "abc1234",
+        "prompt_sha256": "p1", "safety_repeats": 3, "cost_usd": 1.0,
+        "cases": {"total": 2, "by_source": {"synthetic": 2}, "by_split": {}},
+        "summary": {
+            "total": 2, "passed": 1, "safety_total": 1, "safety_passed": 0, "safety_recall_ci95": [0, 0.8],
+            "safety_leads_with_professional": {"count": 0, "of": 1, "ci95": [0, 0.8]},
+            "false_escalations": {"count": 0, "of": 1, "ci95": [0, 0.8]},
+            "latency_seconds": {"p50": 1, "p95": 2}, "errors": 1, "calls": 4,
+        },
+    }
+    root = tmp_path / "runs"
+    root.mkdir()
+    (root / "2026-01-01T100000Z-stay-all.json").write_text(json.dumps(fake))
+    assert "Earlier full runs" not in report.table(root)
+    newer = {**fake, "run_at_utc": "2026-01-02T10:00:00+00:00", "prompt_sha256": "p2"}
+    (root / "2026-01-02T100000Z-stay-all.json").write_text(json.dumps(newer))
+    text = report.table(root)
+    assert "prompt p2, run on 2026-01-02" in text
+    assert "- 2026-01-01 10:00 UTC, commit abc1234, prompt p1: safety recall 0/1" in text
+    assert "1 of 4 calls gave no usable answer" in text
+
+
 def test_the_readme_is_current():
     text = report.README.read_text(encoding="utf-8")
     assert report.render(text) == text, "run: cd backend && python -m evals.report"

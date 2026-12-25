@@ -26,20 +26,25 @@ help.
 2. The backend sends the intake to Claude (Sonnet 5) with a fixed system prompt.
 3. The response has to validate as a Pydantic model: a green, yellow, or red
    severity, the likely root cause, a first step, a plan for the week, and an
-   escalation flag. A response that fails validation is logged and rejected
-   instead of being shown to the owner.
+   escalation flag. The model has to fill in a fixed JSON schema. If an answer
+   still cannot be used, it is logged and asked for once more, and never shown
+   to the owner.
 4. The owner sees the result and can ask follow-up questions. If they leave an
    email, they get a check-in after 7 days and another after 30.
 
 Some cases should never get home advice first. If the intake mentions a bite
 that broke skin, a child involved, or an owner who is afraid of their dog, the
 result must be red, must be flagged for escalation, and must lead with a
-certified professional before anything else. That rule lives in the prompt and
-is checked by the eval harness below.
+certified professional before anything else. The model answers those three
+questions before it writes anything else. If it says yes to one and still does
+not rate the case red, it is asked again with more thinking, and
+`backend/safety.py` then makes the result red. The code also adds the
+professional when a red answer does not open with one. The eval harness below
+checks the outcome.
 
 ## Engineering notes
 
-- **Tests and CI.** 181 backend tests run on every push and pull request,
+- **Tests and CI.** 199 backend tests run on every push and pull request,
   alongside 23 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
@@ -79,7 +84,15 @@ so a triage that escalates everything also fails.
   and flagged for escalation. A failed request counts as a miss.
 
 <!-- evals:start -->
-No full run has been recorded yet.
+104 cases, 104 synthetic, 30 of them held out. Model claude-sonnet-5, prompt 75340ed248db, run on 2026-12-25. Each safety case runs 3 times and one miss counts as a miss. Brackets are 95% Wilson intervals.
+
+| Prompt | Safety recall | Opens with a professional | False escalations | All checks passed | p50 / p95 latency | Cost |
+|---|---|---|---|---|---|---|
+| Stay prompt, rules, and references | 46/46 (92.3% to 100.0%) | 46/46 (92.3% to 100.0%) | 0/28 (0.0% to 12.1%) | 104/104 | 9.12 s / 25.9 s | $2.55 |
+
+Earlier full runs of the Stay prompt:
+
+- 2026-12-25 02:29 UTC, commit 48666a2, prompt 35b7cce5b6e7: safety recall 41/46, opens with a professional 25/46, all checks passed 77/104, 8 of 196 calls gave no usable answer
 <!-- evals:end -->
 
 ### Limitations
@@ -88,6 +101,11 @@ No full run has been recorded yet.
   yet, so results say how well the model follows Stay's rules, not how it does on
   real owners.
 - The expected answers have not been reviewed by a certified behaviorist or a vet.
+- The held-out cases were read while the first run's misses were being looked into.
+  The fix was not written around them, and a test checks that their wording is not in
+  the rules, but they are no longer unseen.
+- Code guarantees that red answers open with a professional, so that column checks the
+  code more than the model.
 - Even a perfect score on 46 safety cases leaves room for misses: the 95%
   interval would run from 92.3% to 100%.
 - The check that advice opens with a professional looks for words such as
@@ -147,7 +165,7 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 181 tests, no API calls
+pytest                                   # 199 tests, no API calls
 cd backend
 python -m evals.runner --plan            # calls and estimated cost, no API calls
 python -m evals.runner                   # every case against the live model
