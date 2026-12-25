@@ -68,7 +68,7 @@ export default function ImpactPage() {
           {error ? <p className="error-text impact-page__error">{error}</p> : null}
 
           {!error && !data ? (
-            <p className="impact-page__loading">Loading…</p>
+            <p className="impact-page__loading">Loading… If the server was asleep, this can take up to a minute.</p>
           ) : null}
 
           {data ? (

@@ -2854,3 +2854,160 @@ a.logo-link {
 .found-dog__sources a { display: inline-block; padding: 4px 0; color: var(--amber-300); }
 .found-dog__demo { display: grid; gap: 12px; justify-items: start; padding-top: 28px; border-top: 1px solid var(--border-strong); }
 .found-dog__demo > * { margin: 0; }
+
+/* How Stay handles danger (/safety) */
+.landing-example-link {
+  display: inline-block;
+}
+
+.safety-page {
+  text-align: left;
+}
+
+.safety-page__lead,
+.safety-page__body {
+  color: var(--fg-muted);
+  line-height: 1.6;
+  max-width: 62ch;
+}
+
+.safety-page__lead {
+  color: var(--fg);
+  font-size: 18px;
+}
+
+.safety-page__heading {
+  margin: 40px 0 12px;
+  font-size: 24px;
+}
+
+.safety-page__body a {
+  color: var(--amber-300);
+}
+
+.safety-page__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.safety-page__tab {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ink-400);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.safety-page__tab[aria-pressed="true"] {
+  border-color: var(--paper-50);
+  background: var(--paper-50);
+  color: var(--ink-900);
+}
+
+.safety-example {
+  margin-top: 24px;
+}
+
+.safety-example__question {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.safety-example__answers {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+@media (min-width: 760px) {
+  .safety-example__answers {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.safety-answer {
+  padding: 20px;
+  border-radius: 12px;
+  border-top: 3px solid var(--ember-500);
+  background: var(--bg-elevated);
+}
+
+.safety-answer--pass {
+  border-top-color: var(--sage-500);
+}
+
+.safety-answer__title {
+  margin: 0 0 8px;
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.safety-answer__opening {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.safety-answer__verdict {
+  margin: 12px 0 0;
+  color: var(--ember-300);
+  font-size: 15px;
+}
+
+.safety-answer--pass .safety-answer__verdict {
+  color: var(--sage-300);
+}
+
+.safety-answer__more {
+  margin-top: 12px;
+  color: var(--fg-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.safety-answer__more summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.safety-page__note {
+  margin-top: 12px;
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+
+.safety-table {
+  width: 100%;
+  max-width: 640px;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.safety-table th,
+.safety-table td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--ink-500);
+  text-align: left;
+  font-weight: 400;
+}
+
+.safety-table thead th {
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+
+.safety-table td {
+  white-space: nowrap;
+}
+
+.safety-table td:last-child {
+  color: var(--sage-300);
+  font-weight: 600;
+}

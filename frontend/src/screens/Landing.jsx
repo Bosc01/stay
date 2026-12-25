@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { fetchRecentStories, logFunnelEvent } from "../api.js";
 import logo from "../assets/stay-logo.png";
 
@@ -123,6 +124,10 @@ export default function Landing({ setScreen, intake, update }) {
         >
           Already know what you want to ask?
         </button>
+
+        <Link to="/safety" className="landing-ask-link landing-example-link">
+          See an example first
+        </Link>
 
         <p className="landing-meta">
           Free, no account

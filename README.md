@@ -41,12 +41,13 @@ not rate the case red, it is asked again with more thinking, and
 `backend/safety.py` then makes the result red. The code also adds the
 professional when a red answer does not open with one. The Ask page,
 the follow-up box, and the weekly check-in follow the same rule through
-`backend/answers.py`. The eval harness below checks the outcome.
+`backend/answers.py`. The eval harness below checks the outcome. Real answers from before and after the rule are at
+[trystay.org/safety](https://trystay.org/safety).
 
 ## Engineering notes
 
-- **Tests and CI.** 244 backend tests run on every push and pull request,
-  alongside 26 frontend tests and a build. The backend suite exists because of a bug that sat in
+- **Tests and CI.** 251 backend tests run on every push and pull request,
+  alongside 27 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
   if any unfilled placeholder reaches the model, for any intake shape.
@@ -195,7 +196,7 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 244 tests, no API calls
+pytest                                   # 251 tests, no API calls
 cd backend
 python -m evals.runner --plan            # calls and estimated cost, no API calls
 python -m evals.runner                   # every case against the live model
@@ -203,7 +204,7 @@ python -m evals.runner --baseline        # the same cases with a generic prompt
 python -m evals.report                   # write the README table from the results
 python -m evals.answer_runner            # the Ask page, the follow-up box, and the check-in
 cd ../frontend
-npm test                                 # 26 tests, all responses are fake
+npm test                                 # 27 tests, all responses are fake
 ```
 
 ## Author
