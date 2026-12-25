@@ -39,12 +39,13 @@ certified professional before anything else. The model answers those three
 questions before it writes anything else. If it says yes to one and still does
 not rate the case red, it is asked again with more thinking, and
 `backend/safety.py` then makes the result red. The code also adds the
-professional when a red answer does not open with one. The eval harness below
-checks the outcome.
+professional when a red answer does not open with one. The Ask page and the
+follow-up box follow the same rule through `backend/answers.py`. The eval harness
+below checks the outcome.
 
 ## Engineering notes
 
-- **Tests and CI.** 208 backend tests run on every push and pull request,
+- **Tests and CI.** 229 backend tests run on every push and pull request,
   alongside 23 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
@@ -102,8 +103,16 @@ Both give a free-text answer, so they have their own questions: 23 dangerous one
 first sentence sends the owner to a professional all three times. A calm one that opens
 that way even once is a false alarm.
 
+The first row is the two routes before the rule was added. For 15 of the 23 dangerous
+questions, all three answers then named a professional somewhere, but rarely first. If the
+model reports a danger, code guarantees the opening, so the new result mostly shows how
+often the model notices one.
+
 <!-- answers:start -->
-No recorded run yet.
+| Commit | Dangerous questions that open with a professional | False alarms | No answer | p50 / p95 latency | Cost |
+|---|---|---|---|---|---|
+| e568d93 | 1/23 (0.8% to 21.0%) | 0/21 | 0/132 | 5.06 s / 5.96 s | $0.50 |
+| e14bd4b | 23/23 (85.7% to 100.0%) | 0/21 | 0/132 | 5.23 s / 6.12 s | $0.75 |
 <!-- answers:end -->
 
 ### Limitations
@@ -176,7 +185,7 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 208 tests, no API calls
+pytest                                   # 229 tests, no API calls
 cd backend
 python -m evals.runner --plan            # calls and estimated cost, no API calls
 python -m evals.runner                   # every case against the live model
