@@ -4,7 +4,7 @@ import json
 import anthropic
 from fastapi import APIRouter, HTTPException
 
-from answers import answer_safely
+from answers import answer_safely, is_red
 from db import database_error, get_supabase
 from models import FollowupQuestionRequest
 from ratelimit import limited
@@ -49,12 +49,14 @@ def followup_question(req: FollowupQuestionRequest):
         )
 
     prompt = {"original_triage": req.original_triage, "owner_question": req.question}
-    # The danger in a red triage is still there, whatever the owner asks next.
-    was_red = str(req.original_triage.get("severity") or "").strip().lower() == "red"
 
     try:
         answer_text = answer_safely(
-            client, system=SYSTEM_PROMPT, content=json.dumps(prompt, indent=2), danger=was_red
+            client,
+            system=SYSTEM_PROMPT,
+            content=json.dumps(prompt, indent=2),
+            # The danger in a red triage is still there, whatever the owner asks next.
+            danger=is_red(req.original_triage),
         )
     except Exception as e:
         logger.error("followup question failed: %s", e)

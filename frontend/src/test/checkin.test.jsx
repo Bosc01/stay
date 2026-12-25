@@ -47,3 +47,30 @@ test("the one tap reply from an email confirms the answer", async () => {
   await waitFor(() => expect(thanks).toHaveFocus());
   await expectNoAxeViolations();
 });
+
+async function finishCheckin(score) {
+  const user = userEvent.setup();
+  open(`/checkin?session=${SESSION_ID}&week=1`);
+  await user.click(await screen.findByRole("button", { name: score }));
+  await user.click(button("Yes"));
+  await user.click(button("Continue"));
+  await screen.findByRole("heading", { level: 1, name: "Thank you" });
+}
+
+test.each(["Slightly better", "Noticeably better"])(
+  "a danger in the note is shown when things are %s",
+  async (score) => {
+    answer("POST /checkin/weekly", { revised_first_step: "Contact a certified consultant." });
+    await finishCheckin(score);
+    expect(screen.getByText("Contact a certified consultant.")).toBeVisible();
+    expect(screen.queryByText(/real progress|Thanks for checking in/)).toBeNull();
+    await expectNoAxeViolations();
+  }
+);
+
+test("a good check-in without a danger keeps its usual message", async () => {
+  answer("POST /checkin/weekly", { revised_first_step: null });
+  await finishCheckin("Noticeably better");
+  expect(screen.getByText(/real progress/)).toBeVisible();
+  expect(screen.queryByText(/needs attention first/)).toBeNull();
+});

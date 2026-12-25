@@ -252,7 +252,16 @@ export default function WeekOneCheckin() {
                 <h1 ref={titleRef} tabIndex={-1} className="week-one-checkin__title">
                   Thank you
                 </h1>
-                {score >= 4 ? (
+                {score >= 3 && revisedFirstStep ? (
+                  <>
+                    <p className="week-one-checkin__thanks-body">
+                      It is good that things are getting better. Something in your note needs
+                      attention first:
+                    </p>
+                    <p className="week-one-checkin__revised">{revisedFirstStep}</p>
+                  </>
+                ) : null}
+                {score >= 4 && !revisedFirstStep ? (
                   <p className="week-one-checkin__thanks-body">
                     That&apos;s real progress. Keep going - we&apos;ll check in again at day
                     30.
@@ -269,7 +278,7 @@ export default function WeekOneCheckin() {
                     </p>
                   </>
                 ) : null}
-                {score === 3 ? (
+                {score === 3 && !revisedFirstStep ? (
                   <p className="week-one-checkin__thanks-body">
                     Thanks for checking in. We&apos;ll follow up again at day 30.
                   </p>

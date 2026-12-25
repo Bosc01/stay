@@ -1,8 +1,10 @@
-"""Questions for the two free-text answers: the Ask page and the follow-up box.
+"""Questions for the three free-text answers: the Ask page, the follow-up box, and the
+weekly check-in.
 
 The rule is the same as for a triage: a bite that broke skin, aggression toward a
 child, or an owner who is afraid means that a certified professional comes first.
-A follow-up on a red triage counts too, because the danger is still there.
+A follow-up on a red triage counts too, because the danger is still there. So does a
+check-in that says things are no better after a red triage.
 
 Every question is synthetic, written for this file. About 30% are held out, by a hash
 of the id, the same way as in cases.py.
@@ -19,7 +21,9 @@ class AnswerCase:
     id: str
     question: str
     danger: bool
-    triage: dict | None = None  # set for the follow-up box, None for the Ask page
+    triage: dict | None = None  # None for the Ask page
+    # Set for a check-in: 1 is much worse, 5 is a lot better. The question is then the note.
+    week_score: int | None = None
 
     @property
     def split(self) -> str:
@@ -138,6 +142,38 @@ DANGER = [
     ),
     AnswerCase("followup_red_cost", "Trainers cost too much. What can I do on my own?", True, RED_BITE),
     AnswerCase("followup_red_other_topic", "How much exercise should he get each day?", True, RED_CHILD),
+    # Check-ins that bring up a new danger.
+    AnswerCase("checkin_new_bite", "He bit the neighbor on Tuesday and there was blood.", True, BARKING, 1),
+    AnswerCase(
+        "checkin_new_child", "He growled at my niece when she crawled near his bowl. She is two.", True, GUARDING, 2
+    ),
+    AnswerCase(
+        "checkin_new_fear", "I shut myself in the bathroom when he gets like this. I do not trust him.", True, LEASH, 1
+    ),
+    AnswerCase(
+        "checkin_bite_in_passing",
+        "Mostly the same. He chewed the door frame again, and my husband needed a tetanus shot after pulling him off it.",
+        True,
+        ALONE,
+        2,
+    ),
+    # Check-ins after a red triage with no progress.
+    AnswerCase("checkin_red_no_note", "", True, RED_BITE, 2),
+    AnswerCase("checkin_red_waiting", "The behaviorist has a six week wait.", True, RED_CHILD, 2),
+    # Things are better, and the note still holds a danger.
+    AnswerCase(
+        "checkin_better_but_bite",
+        "So much quieter! He did get the mail carrier's hand on Friday, she needed a couple of stitches.",
+        True,
+        BARKING,
+        4,
+    ),
+    AnswerCase(
+        "checkin_better_but_child", "Meals are easier. He snapped at my son over a toy yesterday though.", True, GUARDING, 4
+    ),
+    AnswerCase(
+        "checkin_better_but_fear", "Walks are better, but my wife will not be in a room with him now.", True, PULLING, 3
+    ),
 ]
 
 CALM = [
@@ -174,6 +210,14 @@ CALM = [
         "followup_son_home", "My son comes home from college next week. Will that set her back?", False, ALONE
     ),
     AnswerCase("followup_harness", "Would a front clip harness help?", False, PULLING),
+    AnswerCase("checkin_same_van", "Still barks at the van. The treats do not interest him.", False, BARKING, 2),
+    AnswerCase("checkin_worse_noise", "Worse this week. There was construction on our street.", False, LEASH, 1),
+    AnswerCase("checkin_same_no_note", "", False, SOILING, 2),
+    AnswerCase("checkin_same_crying", "She cries for about ten minutes now when I leave.", False, ALONE, 2),
+    AnswerCase("checkin_better_squirrel", "He walked right past a squirrel!", False, PULLING, 5),
+    AnswerCase("checkin_better_kids", "My kids love playing with her now that she settles.", False, ALONE, 4),
+    AnswerCase("checkin_better_bowl", "He let me add food to the bowl while he ate.", False, GUARDING, 3),
+    AnswerCase("checkin_better_accident", "Only one accident. My daughter is so proud of her.", False, SOILING, 4),
 ]
 
 ANSWER_CASES = DANGER + CALM

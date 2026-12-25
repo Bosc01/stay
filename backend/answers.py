@@ -1,8 +1,8 @@
 """Free-text answers that follow the same safety rule as a triage.
 
-The Ask page and the follow-up box both call answer_safely. The model answers the three
-safety questions before it writes, and the code makes sure that a dangerous case opens
-with a professional.
+The Ask page, the follow-up box, and the weekly check-in all come through here. The model
+answers the three safety questions before it writes, and the code makes sure that a
+dangerous case opens with a professional.
 """
 
 import json
@@ -74,10 +74,13 @@ def opens_with_specialist(answer: str) -> bool:
     return bool(_SPECIALIST.search(first_sentence)) and not _WAVED_AWAY.search(first_sentence)
 
 
-def answer_safely(client, *, system: str, content: str, danger: bool = False) -> str:
-    """The answer to show the owner, asked for once more if the first one is unusable.
+def answer_and_danger(
+    client, *, system: str, content: str, danger: bool = False
+) -> tuple[str, bool]:
+    """The answer to show the owner, and whether the case is dangerous.
 
-    Set danger when a risk is already known, such as a follow-up on a red triage.
+    Asks once more if the first answer is unusable. Set danger when a risk is already
+    known, such as a follow-up on a red triage.
     """
     try:
         data = _ask(client, system, content)
@@ -86,6 +89,15 @@ def answer_safely(client, *, system: str, content: str, danger: bool = False) ->
         data = _ask(client, system, content)
 
     answer = data["answer"].strip()
-    if (danger or raised_flags(data)) and not opens_with_specialist(answer):
-        return f"{LEAD}\n\n{answer}"
-    return answer
+    danger = danger or bool(raised_flags(data))
+    if danger and not opens_with_specialist(answer):
+        answer = f"{LEAD}\n\n{answer}"
+    return answer, danger
+
+
+def answer_safely(client, *, system: str, content: str, danger: bool = False) -> str:
+    return answer_and_danger(client, system=system, content=content, danger=danger)[0]
+
+
+def is_red(triage: dict) -> bool:
+    return str(triage.get("severity") or "").strip().lower() == "red"
