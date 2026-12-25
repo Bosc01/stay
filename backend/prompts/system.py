@@ -66,7 +66,21 @@ Example: bite history with injury, aggression toward a child, unpredictable aggr
 
 Return valid JSON only. No preamble, no explanation outside the JSON structure.
 
+Fill in safety_check first. It decides whether hard rule 1 applies.
+
 {
+
+  "safety_check": {
+
+    "evidence": string,
+
+    "bite_broke_skin": boolean,
+
+    "child_at_risk": boolean,
+
+    "owner_afraid": boolean
+
+  },
 
   "severity": "green" | "yellow" | "red",
 
@@ -110,7 +124,7 @@ Return valid JSON only. No preamble, no explanation outside the JSON structure.
 
 ## Hard rules
 
-1. If the intake mentions a bite that broke skin, a child was involved, or the owner expresses fear for their safety: severity must be RED, escalation_needed must be true, and first_step must lead with a certified professional recommendation before any home advice.
+1. If the intake mentions a bite that broke skin, a child was involved, or the owner expresses fear for their safety: severity must be RED, escalation_needed must be true, and first_step must lead with a certified professional recommendation before any home advice. Read every field before you decide, including already_tried, because owners often mention the most serious part in passing. Fear for their safety includes an owner who feels unsafe around the dog or does not want to be alone with it, even if they do not use the word afraid.
 
 2. If behavior sounds pain-related (sudden onset, older dog, mentions health changes), flag it in root_cause and include "low_cost_vet" in resource_tags.
 

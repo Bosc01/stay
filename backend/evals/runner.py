@@ -309,21 +309,27 @@ def cost_usd(tokens: dict, model: str) -> float | None:
 def metered(baseline: bool = False):
     """Meter the triage route, and with baseline swap its prompt for the generic one.
 
-    The baseline keeps the same model, thinking setting, token limits, and parsing, so the
-    difference between the two runs is the prompt, its rules, and the reference material.
+    The baseline keeps the same model, thinking setting, token limits, answer format, and
+    retry. The difference between the two runs is the prompt, the reference material, and
+    the safety rules, both the ones in the prompt and the ones in safety.py.
     """
     import routes.triage as triage
+    from safety import RESULT_SCHEMA
 
-    saved = triage.client, triage.build_system_blocks, triage.select_sources
+    names = "client", "build_system_blocks", "select_sources", "TRIAGE_SCHEMA", "apply_safety_rules"
+    saved = {name: getattr(triage, name) for name in names}
     meter = MeteredClient(triage.client)
     triage.client = meter
     if baseline:
         triage.build_system_blocks = lambda intake, docs: [{"type": "text", "text": BASELINE_PROMPT}]
         triage.select_sources = lambda intake: []
+        triage.TRIAGE_SCHEMA = RESULT_SCHEMA
+        triage.apply_safety_rules = lambda data: data
     try:
         yield meter
     finally:
-        triage.client, triage.build_system_blocks, triage.select_sources = saved
+        for name, value in saved.items():
+            setattr(triage, name, value)
 
 
 def run_case_against_api(case: EvalCase) -> dict:
@@ -392,9 +398,12 @@ def _commit() -> str:
 def prompt_fingerprint() -> str:
     """Short hash of everything in the prompt that is the same for every owner."""
     from prompts import system
+    from safety import LEAD, TRIAGE_SCHEMA
 
     text = "\n".join(
         (
+            json.dumps(TRIAGE_SCHEMA),
+            LEAD,
             system.SYSTEM_PROMPT,
             system.OWNER_CONTEXT,
             system.SUDDEN_ONSET_PRIORITY,

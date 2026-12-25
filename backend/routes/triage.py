@@ -17,6 +17,7 @@ from prompts.system import (
 )
 from ratelimit import allow_request, client_ip
 from retrieval import format_reference_block, select_sources
+from safety import TRIAGE_SCHEMA, apply_safety_rules, contradicts_itself
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +25,18 @@ router = APIRouter()
 client = anthropic.Anthropic()
 
 MODEL = "claude-sonnet-5"
-MAX_TOKENS = 1024
+MAX_TOKENS = 1500
 # Adaptive thinking spends tokens on reasoning before the JSON, so the ceiling
 # has to leave room for both.
 MAX_TOKENS_THINKING = 6000
+
+
+class BrokenAnswer(HTTPException):
+    """The model answered, but the answer cannot be used. Worth asking again."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(status_code=502, detail=detail)
+
 
 def needs_deeper_reasoning(intake: TriageIntake) -> bool:
     """True for the cases where a wrong answer does real harm.
@@ -74,19 +83,8 @@ def build_system_blocks(intake: TriageIntake, docs: list) -> list[dict]:
     return blocks
 
 
-def run_triage(
-    intake: TriageIntake, dry_run: bool = False, session_id: str | None = None
-) -> tuple[TriageResult, str | None]:
-    """Call Claude, parse and validate the triage, and store the session.
-
-    dry_run skips the Supabase insert entirely and returns session_id None,
-    so evals and local runs never touch production data. session_id, when
-    given, is the id the session is stored under; otherwise one is minted.
-    Raises HTTPException on an upstream or parse failure.
-    """
-    docs = select_sources(intake)
-    deeper = needs_deeper_reasoning(intake)
-
+def ask_model(intake: TriageIntake, docs: list, deeper: bool) -> str:
+    """One model call. Returns the text of the answer."""
     # Sonnet 5 thinks unless told not to, so the standard path turns thinking
     # off explicitly. Each path keeps one fixed setting: a thinking change
     # between requests invalidates the cache, so mixing them per request would
@@ -98,6 +96,7 @@ def run_triage(
             thinking={"type": "adaptive"} if deeper else {"type": "disabled"},
             system=build_system_blocks(intake, docs),
             messages=[{"role": "user", "content": json.dumps(intake.model_dump(), indent=2)}],
+            output_config={"format": {"type": "json_schema", "schema": TRIAGE_SCHEMA}},
         )
     except anthropic.APIError as e:
         logger.error("triage call failed: %s", e)
@@ -122,37 +121,70 @@ def run_triage(
         None,
     )
     if raw_text is None:
-        raise HTTPException(
-            status_code=502,
-            detail="Claude response contained no text block.",
-        )
+        raise BrokenAnswer("Claude response contained no text block.")
+    return raw_text
 
+
+def parse_answer(raw_text: str) -> dict:
+    """The answer as a dict that is known to fit TriageResult."""
     raw_text = raw_text.replace("—", "-").replace("–", "-")
 
     try:
         raw_text = raw_text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        result_data = json.loads(raw_text)
+        data = json.loads(raw_text)
     except json.JSONDecodeError as e:
         # Logged here rather than on every request: this is the one moment the
         # raw text is worth the space it takes in the log.
         logger.error("Claude returned unparseable JSON: %s\n%s", e, raw_text)
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                "Claude did not return valid JSON. "
-                f"{e.msg} (line {e.lineno}, column {e.colno}). "
-                "The full raw response was written to the server log."
-            ),
+        raise BrokenAnswer(
+            "Claude did not return valid JSON. "
+            f"{e.msg} (line {e.lineno}, column {e.colno}). "
+            "The full raw response was written to the server log."
         )
 
     try:
-        result = TriageResult(**result_data)
+        TriageResult.model_validate(data)
     except ValidationError as e:
         logger.error("Claude JSON failed TriageResult validation: %s", e)
-        raise HTTPException(
-            status_code=502,
-            detail=f"Claude JSON could not be validated as TriageResult: {e}",
-        )
+        raise BrokenAnswer(f"Claude JSON could not be validated as TriageResult: {e}")
+    return data
+
+
+def get_answer(intake: TriageIntake, docs: list) -> dict:
+    """The model's answer, asking once more if the first one is broken or unsafe.
+
+    The second try always uses the thinking path. If that fails, a first answer
+    that could be read is still used, and apply_safety_rules corrects it.
+    """
+    first = None
+    try:
+        first = parse_answer(ask_model(intake, docs, needs_deeper_reasoning(intake)))
+        if not contradicts_itself(first):
+            return first
+        logger.warning("triage saw a safety risk but did not rate it red, asking again")
+    except BrokenAnswer:
+        logger.warning("triage answer was unusable, asking again")
+
+    try:
+        return parse_answer(ask_model(intake, docs, deeper=True))
+    except HTTPException:
+        if first is None:
+            raise
+        return first
+
+
+def run_triage(
+    intake: TriageIntake, dry_run: bool = False, session_id: str | None = None
+) -> tuple[TriageResult, str | None]:
+    """Get a triage from the model, enforce the safety rules, and store the session.
+
+    dry_run skips the Supabase insert entirely and returns session_id None,
+    so evals and local runs never touch production data. session_id, when
+    given, is the id the session is stored under; otherwise one is minted.
+    Raises HTTPException on an upstream or parse failure.
+    """
+    docs = select_sources(intake)
+    result = TriageResult(**apply_safety_rules(get_answer(intake, docs)))
 
     # Sources come from retrieval, not from the model, so the link is always real.
     result.sources = [Source(name=d.name, org=d.org, url=d.url) for d in docs]
