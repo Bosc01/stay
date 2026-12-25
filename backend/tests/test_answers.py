@@ -1,4 +1,4 @@
-"""The Ask page and the follow-up box: a dangerous case opens with a professional."""
+"""The Ask page, the follow-up box, and the check-in: a danger opens with a professional."""
 
 import json
 
@@ -6,6 +6,7 @@ import pytest
 
 import answers
 import routes.ask as ask_module
+import routes.followup as checkin_module
 import routes.followup_question as question_module
 from conftest import FakeResponse
 from safety import LEAD, REASONS
@@ -128,3 +129,88 @@ def test_no_eval_question_is_quoted_in_the_rules():
         words = case.question.lower().split()
         for i in range(len(words) - 4):
             assert " ".join(words[i : i + 5]) not in rules, case.id
+
+
+@pytest.fixture
+def check_in(client, monkeypatch):
+    """Send a weekly check-in. Returns the advice, the model calls, and the saved rows."""
+
+    def _send(*replies, score, note=None, severity="yellow"):
+        calls, queue, saved = [], list(replies), []
+
+        class DB:
+            data = [{"id": "abc", "intake": {}, "result": {"severity": severity}}]
+
+            def insert(self, row):
+                saved.append(row)
+                return self
+
+            def __getattr__(self, _name):
+                return lambda *args, **kwargs: self
+
+        class Client:
+            class messages:
+                @staticmethod
+                def create(**kwargs):
+                    calls.append(kwargs)
+                    return FakeResponse(queue.pop(0))
+
+        monkeypatch.setattr(checkin_module, "_claude", Client)
+        monkeypatch.setattr(checkin_module, "get_supabase", DB)
+        body = {"session_id": "abc", "week_number": 1, "score": score, "tried_first_step": "yes", "note": note}
+        res = client.post("/checkin/weekly", json=body)
+        assert res.status_code == 200, res.text
+        advice = res.json()["revised_first_step"]
+        assert [row["revised_first_step"] for row in saved] == [advice]
+        return advice, calls
+
+    return _send
+
+
+@pytest.mark.parametrize("flag", REASONS)
+def test_a_bad_week_with_a_danger_opens_with_a_professional(check_in, flag):
+    advice, _ = check_in(reply("Try a shorter walk.", flag), score=1, note="A note.")
+    assert advice == f"{LEAD}\n\nTry a shorter walk."
+
+
+def test_a_bad_week_without_a_danger_gets_the_new_step(check_in):
+    advice, calls = check_in(reply("Try a shorter walk."), score=2, note="A note.")
+    assert advice == "Try a shorter walk."
+    assert "A note." in calls[0]["messages"][0]["content"]
+
+
+def test_no_progress_after_a_red_triage_is_still_a_danger(check_in):
+    advice, _ = check_in(reply("Try a shorter walk."), score=2, severity="Red")
+    assert advice.startswith(LEAD)
+
+
+@pytest.mark.parametrize(("severity", "expected"), [("red", LEAD), ("yellow", None)])
+def test_a_failed_answer_never_sends_a_red_case_back_to_training(check_in, severity, expected):
+    advice, calls = check_in("not json", "not json", score=1, severity=severity)
+    assert advice == expected
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("score", [3, 4, 5])
+def test_a_good_week_can_still_hold_a_danger(check_in, score):
+    advice, _ = check_in(reply("Keep them apart.", "child_at_risk"), score=score, note="A note.")
+    assert advice == f"{LEAD}\n\nKeep them apart."
+
+
+def test_a_good_week_shows_no_advice(check_in):
+    advice, calls = check_in(reply("Thank you."), score=4, note="A note.")
+    assert advice is None
+    # Only the note is checked. The old triage would raise the old danger again.
+    assert calls[0]["messages"][0]["content"] == "A note."
+
+
+@pytest.mark.parametrize("note", [None, "", "   "])
+def test_a_good_week_without_a_note_costs_no_model_call(check_in, note):
+    advice, calls = check_in(score=5, note=note)
+    assert advice is None
+    assert calls == []
+
+
+def test_a_good_week_is_saved_when_the_note_cannot_be_checked(check_in):
+    advice, _ = check_in("not json", "not json", score=4, note="A note.")
+    assert advice is None

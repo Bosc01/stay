@@ -8,11 +8,13 @@ import anthropic
 import resend
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
+from answers import answer_and_danger, answer_safely, is_red
 from db import database_error, get_supabase
 from models import CheckInRequest, FollowUpRequest, WeeklyCheckInRequest
 from ratelimit import limited
 from routes.events import log_event
 from routes.profile import PUBLIC_SESSION_COLUMNS, public_session
+from safety import LEAD
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,24 @@ def _ensure_follow_up_7_day_at(session_id: str) -> None:
         logger.warning("Could not set follow_up_7_day_at for %s: %s", session_id, e)
 
 
+REVISED_STEP_PROMPT = (
+    "You are Stay's triage assistant. The dog owner completed a weekly check-in. Score meaning: "
+    "1 = much worse, 2 = about the same, 3 = slightly better, "
+    "4 = noticeably better, 5 = a lot better. "
+    "Their score is low, so things are not improving or got worse. "
+    "The answer is ONE revised first step only: 2 to 4 short sentences, actionable, "
+    "kind, and safety-aware. Do not diagnose or shame. "
+    "Plain text only, with no markdown and no bullet list. "
+    "Answer the three safety questions from the original triage, the intake, and the note."
+)
+
+NOTE_PROMPT = (
+    "You are Stay's triage assistant. A dog owner says that things are getting better, and left "
+    "a note. Check the note for a new danger. If there is one, the answer is 2 to 4 short, kind "
+    "sentences in plain text about it. If there is none, the answer is just: Thank you."
+)
+
+
 def _generate_revised_first_step(
     *,
     original_triage: dict,
@@ -52,20 +72,8 @@ def _generate_revised_first_step(
     tried_first_step: str,
     note: str | None,
 ) -> str | None:
+    """New advice for a check-in that says things are no better."""
     payload = {
-        "instruction": (
-            "The dog owner completed a day-7 check-in. Score meaning: "
-            "1 = much worse, 2 = about the same, 3 = slightly better, "
-            "4 = noticeably better, 5 = a lot better. "
-            "Their score is low, so things are not improving or got worse.\n\n"
-            "They were asked if they tried the first step from triage: "
-            f"{tried_first_step}.\n\n"
-            "Write ONE revised first step only: 2–4 short sentences, actionable, "
-            "kind, and safety-aware. Do not diagnose or shame. "
-            "Plain text only — no markdown, no bullet list. "
-            "If the owner's note mentions bites, aggression, or safety risk, "
-            "prioritize professional help and safety."
-        ),
         "original_triage": original_triage,
         "intake_summary": {
             "dog_name": intake.get("dog_name"),
@@ -75,25 +83,30 @@ def _generate_revised_first_step(
             "duration": intake.get("duration"),
             "already_tried": intake.get("already_tried"),
         },
-        "week1_score": score,
-        "week1_note": (note or "").strip() or None,
+        "week_score": score,
+        "tried_the_first_step": tried_first_step,
+        "week_note": note,
     }
+    # Things are no better, so the danger in a red triage is still there.
+    was_red = is_red(original_triage)
     try:
-        response = _claude.messages.create(
-            model="claude-sonnet-5",
-            max_tokens=500,
-            thinking={"type": "disabled"},
-            system=(
-                "You are Stay's triage assistant. You only output the revised "
-                "first step as plain prose — nothing else."
-            ),
-            messages=[{"role": "user", "content": json.dumps(payload, indent=2)}],
+        return answer_safely(
+            _claude, system=REVISED_STEP_PROMPT, content=json.dumps(payload, indent=2), danger=was_red
         )
-        text = response.content[0].text.strip()
-        return text if text else None
     except Exception as e:
         logger.warning("Revised first step generation failed: %s", e)
+        # The page then suggests a smaller first step, which is wrong after a red triage.
+        return LEAD if was_red else None
+
+
+def _danger_in_note(note: str) -> str | None:
+    """What to say when things are better but the note holds a danger, else None."""
+    try:
+        answer, danger = answer_and_danger(_claude, system=NOTE_PROMPT, content=note)
+    except Exception as e:
+        logger.warning("Check-in note could not be checked: %s", e)
         return None
+    return answer if danger else None
 
 
 @router.post("/followup", dependencies=[limited("followup")])
@@ -253,6 +266,7 @@ def weekly_checkin(req: WeeklyCheckInRequest):
     if not isinstance(intake, dict):
         intake = {}
 
+    note = (req.note or "").strip() or None
     revised: str | None = None
     if req.score <= 2:
         revised = _generate_revised_first_step(
@@ -260,8 +274,10 @@ def weekly_checkin(req: WeeklyCheckInRequest):
             intake=intake,
             score=req.score,
             tried_first_step=req.tried_first_step,
-            note=req.note,
+            note=note,
         )
+    elif note:
+        revised = _danger_in_note(note)
 
     row_payload = {
         "session_id": req.session_id,
