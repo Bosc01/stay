@@ -78,7 +78,7 @@ export default function ImpactPage() {
                 <strong>{data.total_triages.toLocaleString()}</strong> triages
                 to understand what their dog was going through.{" "}
                 <strong>{data.dogs_helped.toLocaleString()}</strong> of them
-                left an email so we could check back.{" "}
+                left an email.{" "}
                 {answered > 0 ? (
                   <>
                     <strong>{data.dogs_still_home.toLocaleString()}</strong> of
