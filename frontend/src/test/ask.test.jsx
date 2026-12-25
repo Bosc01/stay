@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import "../App.css";
 import "../index.css";
 import { answer, answerWithError } from "./fakeApi.js";
@@ -37,4 +37,26 @@ test("an error is announced and the button can be pressed again", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("The service is busy.");
   expect(button("Get an answer")).toBeEnabled();
+});
+
+test("a slow first answer says that the server may be waking up", async () => {
+  let finish;
+  answer("POST /ask", new Promise((resolve) => (finish = resolve)));
+  const user = renderApp();
+  await user.click(button("Already know what you want to ask?"));
+  await user.type(screen.getByRole("textbox"), "Why does he bark?");
+
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    fireEvent.click(button("Get an answer"));
+    expect(screen.getByRole("status")).toHaveTextContent("This usually takes about 10 seconds.");
+    act(() => vi.advanceTimersByTime(15_000));
+    expect(screen.getByRole("status")).toHaveTextContent(/server was asleep.*up to a minute/);
+  } finally {
+    vi.useRealTimers();
+  }
+
+  finish({ answer: "He hears the mail." });
+  expect(await screen.findByText("He hears the mail.")).toBeInTheDocument();
+  expect(screen.queryByText(/server was asleep/)).not.toBeInTheDocument();
 });

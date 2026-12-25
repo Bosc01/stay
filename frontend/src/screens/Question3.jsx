@@ -4,6 +4,7 @@ import TriageSkeleton from "../components/TriageSkeleton.jsx";
 import { submitTriage } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import useReturnFocus from "../utils/useReturnFocus.js";
+import useWaitText from "../utils/useWaitText.js";
 
 const ALREADY_TRIED_SUPPORT_KEYWORDS = [
   "surrender",
@@ -49,6 +50,7 @@ export default function Question3({
     triedShakeKey > 0 && !String(intake.already_tried || "").trim();
 
   useReturnFocus(loading, submitRef);
+  const waitText = useWaitText(loading);
 
   useEffect(() => {
     // The new key replaces the textarea to replay the shake, so focus it here,
@@ -124,16 +126,14 @@ export default function Question3({
 
       {/* Always on the page, so a screen reader notices when the text changes. */}
       <p className="visually-hidden" role="status">
-        {loading
-          ? "Reading your answers. This usually takes about 10 seconds."
-          : ""}
+        {loading ? `Reading your answers. ${waitText}` : ""}
       </p>
 
       {loading ? (
         <div className="result-screen triage-loading">
           <TriageSkeleton />
           <p className="triage-loading__caption" aria-hidden="true">
-            This usually takes about 10 seconds.
+            {waitText}
           </p>
         </div>
       ) : (

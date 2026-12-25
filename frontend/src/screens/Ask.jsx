@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import { submitAsk } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import useReturnFocus from "../utils/useReturnFocus.js";
+import useWaitText from "../utils/useWaitText.js";
 
 const BACK_LINK_STYLE = {
   background: "none",
@@ -26,6 +27,7 @@ export default function Ask({ setScreen }) {
   const submitRef = useRef(null);
 
   useReturnFocus(loading, submitRef);
+  const waitText = useWaitText(loading);
 
   const handleSubmit = async () => {
     const q = question.trim();
@@ -103,7 +105,7 @@ export default function Ask({ setScreen }) {
               fontStyle: "italic",
             }}
           >
-            This usually takes about 10 seconds.
+            {waitText}
           </p>
         ) : null}
 
