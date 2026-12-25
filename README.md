@@ -47,7 +47,7 @@ the follow-up box, and the weekly check-in follow the same rule through
 ## Engineering notes
 
 - **Tests and CI.** 266 backend tests run on every push and pull request,
-  alongside 27 frontend tests and a build. The backend suite exists because of a bug that sat in
+  alongside 28 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
   if any unfilled placeholder reaches the model, for any intake shape.

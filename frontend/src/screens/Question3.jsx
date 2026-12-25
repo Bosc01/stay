@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ProgressBar from "../components/ProgressBar.jsx";
 import TriageSkeleton from "../components/TriageSkeleton.jsx";
+import WaitText from "../components/WaitText.jsx";
 import { submitTriage } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import useReturnFocus from "../utils/useReturnFocus.js";
@@ -124,16 +125,18 @@ export default function Question3({
 
       {/* Always on the page, so a screen reader notices when the text changes. */}
       <p className="visually-hidden" role="status">
-        {loading
-          ? "Reading your answers. This usually takes about 10 seconds."
-          : ""}
+        {loading ? (
+          <>
+            Reading your answers. <WaitText />
+          </>
+        ) : null}
       </p>
 
       {loading ? (
         <div className="result-screen triage-loading">
           <TriageSkeleton />
           <p className="triage-loading__caption" aria-hidden="true">
-            This usually takes about 10 seconds.
+            <WaitText />
           </p>
         </div>
       ) : (

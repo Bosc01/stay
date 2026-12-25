@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import WaitText from "../components/WaitText.jsx";
 import { submitAsk } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import useReturnFocus from "../utils/useReturnFocus.js";
@@ -103,7 +104,7 @@ export default function Ask({ setScreen }) {
               fontStyle: "italic",
             }}
           >
-            This usually takes about 10 seconds.
+            <WaitText />
           </p>
         ) : null}
 
