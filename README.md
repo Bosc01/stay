@@ -44,7 +44,7 @@ checks the outcome.
 
 ## Engineering notes
 
-- **Tests and CI.** 198 backend tests run on every push and pull request,
+- **Tests and CI.** 199 backend tests run on every push and pull request,
   alongside 23 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
@@ -165,7 +165,7 @@ Tests and evals:
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # 198 tests, no API calls
+pytest                                   # 199 tests, no API calls
 cd backend
 python -m evals.runner --plan            # calls and estimated cost, no API calls
 python -m evals.runner                   # every case against the live model

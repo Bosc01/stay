@@ -17,7 +17,7 @@ from prompts.system import (
 )
 from ratelimit import allow_request, client_ip
 from retrieval import format_reference_block, select_sources
-from safety import TRIAGE_SCHEMA, apply_safety_rules, contradicts_itself
+from safety import TRIAGE_SCHEMA, apply_safety_rules, contradicts_itself, raised_flags
 
 logger = logging.getLogger(__name__)
 
@@ -166,11 +166,15 @@ def get_answer(intake: TriageIntake, docs: list) -> dict:
         logger.warning("triage answer was unusable, asking again")
 
     try:
-        return parse_answer(ask_model(intake, docs, deeper=True))
+        second = parse_answer(ask_model(intake, docs, deeper=True))
     except HTTPException:
         if first is None:
             raise
         return first
+
+    # A danger that the first answer saw still counts if the second one leaves it out.
+    seen = dict.fromkeys(raised_flags(first or {}), True)
+    return {**second, "safety_check": {**(second.get("safety_check") or {}), **seen}}
 
 
 def run_triage(

@@ -128,7 +128,7 @@ def test_a_contradiction_gets_a_second_look(client, replies):
     assert body["first_step"] == "Call a certified behavior consultant this week."
 
 
-@pytest.mark.parametrize("second", ["not json", answer(["owner_afraid"])])
+@pytest.mark.parametrize("second", ["not json", answer(["owner_afraid"]), answer()])
 def test_a_contradiction_that_stays_is_corrected(client, replies, second):
     replies(answer(["owner_afraid"]), second)
     body = client.post("/triage", json=sample_intake()).json()
