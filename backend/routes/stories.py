@@ -13,6 +13,7 @@ def recent_stories():
             get_supabase()
             .table("stories")
             .select("dog_name, behavior_type, update_text, created_at")
+            .eq("is_public", True)
             .order("created_at", desc=True)
             .limit(3)
             .execute()
