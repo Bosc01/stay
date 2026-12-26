@@ -14,7 +14,6 @@ from safety import LEAD, SAFETY_CHECK, raised_flags
 logger = logging.getLogger(__name__)
 
 MODEL = "claude-sonnet-5-5"
-# Thinking counts toward this limit, and this model always thinks a little.
 MAX_TOKENS = 2500
 
 SAFETY_RULES = (
@@ -56,6 +55,7 @@ def _ask(client, system: str, content: str) -> dict:
     response = client.messages.create(
         model=MODEL,
         max_tokens=MAX_TOKENS,
+        # Off: with no tools in the call, there is nothing to think between.
         thinking={"type": "between_tools"},
         system=f"{system}\n\n{SAFETY_RULES}",
         messages=[{"role": "user", "content": content}],

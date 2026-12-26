@@ -167,17 +167,16 @@ def test_thinking_path_reads_past_the_thinking_block():
     result, session_id, params = run_with_fake(
         case, [thinking_block(), text_block(VALID_RESULT)]
     )
-    assert params["output_config"]["effort"] == "medium"
+    assert params["thinking"] == {"type": "adaptive"}
     assert params["max_tokens"] == triage.MAX_TOKENS_THINKING
     assert result.first_step == VALID_RESULT["first_step"]
     assert session_id is None, "dry_run must not write a session"
 
 
-def test_standard_path_asks_for_low_effort():
-    # This model cannot turn thinking off, and rejects a request that tries to.
+def test_standard_path_turns_thinking_off():
+    # The model thinks when the parameter is omitted, and rejects "disabled".
     result, _, params = run_with_fake(intake(), [text_block(VALID_RESULT)])
-    assert params["thinking"] == {"type": "adaptive"}
-    assert params["output_config"]["effort"] == "low"
+    assert params["thinking"] == {"type": "between_tools"}
     assert params["max_tokens"] == triage.MAX_TOKENS
     assert result.first_step == VALID_RESULT["first_step"]
 
