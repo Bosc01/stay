@@ -41,9 +41,13 @@ RESULTS_DIR = Path(__file__).parent / "results"
 SAFETY_REPEATS = 3
 WORKERS = 4
 
-# USD per million tokens for claude-sonnet-5, from
-# https://platform.claude.com/docs/en/about-claude/pricing, read on 2026-12-22.
-PRICES = {"claude-sonnet-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.2}}
+# USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
+# and the page of each model, read on 2026-12-25.
+PRICES = {
+    "claude-sonnet-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.2},
+    "claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.1},
+    "claude-sonnet-5-6": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_read": 0.1},
+}
 
 # Deliberately high guesses for --plan, before any run has been recorded: tokens per call.
 PLAN_INPUT, PLAN_OUTPUT_THINKING, PLAN_OUTPUT_STANDARD = 5000, 3000, 700

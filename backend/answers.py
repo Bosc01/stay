@@ -13,8 +13,8 @@ from safety import LEAD, SAFETY_CHECK, raised_flags
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-sonnet-5"
-MAX_TOKENS = 1000
+MODEL = "claude-sonnet-5-5"
+MAX_TOKENS = 2500
 
 SAFETY_RULES = (
     "Fill in safety_check before you write the answer. Owners often mention the most serious "
@@ -55,7 +55,8 @@ def _ask(client, system: str, content: str) -> dict:
     response = client.messages.create(
         model=MODEL,
         max_tokens=MAX_TOKENS,
-        thinking={"type": "disabled"},
+        # Off: with no tools in the call, there is nothing to think between.
+        thinking={"type": "between_tools"},
         system=f"{system}\n\n{SAFETY_RULES}",
         messages=[{"role": "user", "content": content}],
         output_config={"format": {"type": "json_schema", "schema": SCHEMA}},

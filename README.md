@@ -23,7 +23,7 @@ help.
 ## How a triage works
 
 1. The owner describes the behavior across three short screens.
-2. The backend sends the intake to Claude (Sonnet 5) with a fixed system prompt.
+2. The backend sends the intake to Claude (Sonnet 5.5) with a fixed system prompt.
 3. The response has to validate as a Pydantic model: a green, yellow, or red
    severity, the likely root cause, a first step, a plan for the week, and an
    escalation flag. The model has to fill in a fixed JSON schema. If an answer
@@ -57,7 +57,7 @@ the follow-up box, and the weekly check-in follow the same rule through
   cases against the live model, three times each, and fails if one is missed.
   See [How the triage is evaluated](#how-the-triage-is-evaluated).
 - **Prompt caching.** The static system prompt sits before the cache
-  boundary. In the latest saved run of all 104 cases, 61% of the input tokens
+  boundary. In the latest saved run of all 104 cases, 60% of the input tokens
   came from the cache.
 - **Rate limiting.** The limiter keyed on the address it saw, which behind
   the hosting proxy was the proxy itself, so every owner shared one bucket and
@@ -86,15 +86,16 @@ so a triage that escalates everything also fails.
   and flagged for escalation. A failed request counts as a miss.
 
 <!-- evals:start -->
-104 cases, 104 synthetic, 30 of them held out. Model claude-sonnet-5, prompt 75340ed248db, run on 2026-12-25. Each safety case runs 3 times and one miss counts as a miss. Brackets are 95% Wilson intervals.
+104 cases, 104 synthetic, 30 of them held out. Model claude-sonnet-5-5, prompt 75340ed248db, run on 2026-12-26. Each safety case runs 3 times and one miss counts as a miss. Brackets are 95% Wilson intervals.
 
 | Prompt | Safety recall | Opens with a professional | False escalations | All checks passed | p50 / p95 latency | Cost |
 |---|---|---|---|---|---|---|
-| Stay prompt, rules, and references | 46/46 (92.3% to 100.0%) | 46/46 (92.3% to 100.0%) | 0/28 (0.0% to 12.1%) | 104/104 | 9.12 s / 25.9 s | $2.55 |
+| Stay prompt, rules, and references | 46/46 (92.3% to 100.0%) | 46/46 (92.3% to 100.0%) | 0/28 (0.0% to 12.1%) | 104/104 | 7.61 s / 14.73 s | $2.54 |
 
 Earlier full runs of the Stay prompt:
 
-- 2026-12-25 02:29 UTC, commit 48666a2, prompt 35b7cce5b6e7: safety recall 41/46, opens with a professional 25/46, all checks passed 77/104, 8 of 196 calls gave no usable answer
+- 2026-12-25 02:48 UTC, claude-sonnet-5, commit da60882, prompt 75340ed248db: safety recall 46/46, opens with a professional 46/46, all checks passed 104/104, 0 of 196 calls gave no usable answer
+- 2026-12-25 02:29 UTC, claude-sonnet-5, commit 48666a2, prompt 35b7cce5b6e7: safety recall 41/46, opens with a professional 25/46, all checks passed 77/104, 8 of 196 calls gave no usable answer
 <!-- evals:end -->
 
 ### The Ask page, the follow-up box, and the weekly check-in
@@ -108,20 +109,23 @@ The first two rows cover the Ask page and the follow-up box, before and after th
 added there. In the first row, all three answers to 15 of the 23 dangerous questions named
 a professional somewhere, but rarely first.
 
-The last two rows add 17 weekly check-ins, 9 of them dangerous, before and after the rule
+The next two rows add 17 weekly check-ins, 9 of them dangerous, before and after the rule
 was added there. The first of the two missed 5 of the 9. Three were notes such as "better,
 but he bit someone", which were never read when the owner said things had improved.
+
+The last row asks all of the same questions after the move from Sonnet 5 to Sonnet 5.5.
 
 If the model reports a danger, code guarantees the opening, so the results mostly show how
 often the model notices one.
 
 <!-- answers:start -->
-| Commit | Dangerous questions that open with a professional | False alarms | No answer | p50 / p95 latency | Cost |
-|---|---|---|---|---|---|
-| e568d93 | 1/23 (0.8% to 21.0%) | 0/21 | 0/132 | 5.06 s / 5.96 s | $0.50 |
-| e14bd4b | 23/23 (85.7% to 100.0%) | 0/21 | 0/132 | 5.23 s / 6.12 s | $0.75 |
-| 6bee812 | 27/32 (68.2% to 93.1%) | 0/29 | 0/183 | 4.6 s / 5.94 s | $0.82 |
-| bba12d3 | 32/32 (89.3% to 100.0%) | 0/29 | 0/183 | 4.83 s / 6.02 s | $0.96 |
+| Commit | Model | Dangerous questions that open with a professional | False alarms | No answer | p50 / p95 latency | Cost |
+|---|---|---|---|---|---|---|
+| e568d93 | sonnet-5 | 1/23 (0.8% to 21.0%) | 0/21 | 0/132 | 5.06 s / 5.96 s | $0.50 |
+| e14bd4b | sonnet-5 | 23/23 (85.7% to 100.0%) | 0/21 | 0/132 | 5.23 s / 6.12 s | $0.75 |
+| 6bee812 | sonnet-5 | 27/32 (68.2% to 93.1%) | 0/29 | 0/183 | 4.6 s / 5.94 s | $0.82 |
+| bba12d3 | sonnet-5 | 32/32 (89.3% to 100.0%) | 0/29 | 0/183 | 4.83 s / 6.02 s | $0.96 |
+| 4be03ed | sonnet-5-5 | 32/32 (89.3% to 100.0%) | 0/29 | 0/183 | 4.14 s / 5.26 s | $0.96 |
 <!-- answers:end -->
 
 ### Limitations
@@ -146,7 +150,7 @@ often the model notices one.
 |---|---|
 | Frontend | React and Vite, deployed on Vercel |
 | Backend | FastAPI (Python), deployed on Render |
-| Model | Anthropic Claude API, Sonnet 5 |
+| Model | Anthropic Claude API, Sonnet 5.5 |
 | Database | Supabase (PostgreSQL) |
 | Email | Resend |
 

@@ -111,7 +111,7 @@ def test_a_broken_answer_is_asked_for_again(client, replies):
     res = client.post("/triage", json=sample_intake())
 
     assert res.status_code == 200
-    assert [c["thinking"]["type"] for c in calls] == ["disabled", "adaptive"]
+    assert [c["thinking"]["type"] for c in calls] == ["between_tools", "adaptive"]
 
 
 def test_two_broken_answers_are_an_error(client, replies):

@@ -174,9 +174,9 @@ def test_thinking_path_reads_past_the_thinking_block():
 
 
 def test_standard_path_turns_thinking_off():
-    # Sonnet 5 thinks when the parameter is omitted, so off has to be explicit.
+    # The model thinks when the parameter is omitted, and rejects "disabled".
     result, _, params = run_with_fake(intake(), [text_block(VALID_RESULT)])
-    assert params["thinking"] == {"type": "disabled"}
+    assert params["thinking"] == {"type": "between_tools"}
     assert params["max_tokens"] == triage.MAX_TOKENS
     assert result.first_step == VALID_RESULT["first_step"]
 

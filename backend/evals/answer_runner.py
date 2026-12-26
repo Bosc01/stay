@@ -22,10 +22,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+from answers import MODEL
 from evals.answer_cases import ANSWER_CASES, AnswerCase
 from evals.runner import RESULTS_DIR, MeteredClient, _commit, _first_sentence, _percentile, _rate, cost_usd
 
-MODEL = "claude-sonnet-5"
 REPEATS = 3
 WORKERS = 4
 README = Path(__file__).resolve().parents[2] / "README.md"
@@ -160,15 +160,15 @@ def table(root: Path = RESULTS_DIR) -> str:
     if not runs:
         return "No recorded run yet."
     lines = [
-        "| Commit | Dangerous questions that open with a professional | False alarms | No answer | p50 / p95 latency | Cost |",
-        "|---|---|---|---|---|---|",
+        "| Commit | Model | Dangerous questions that open with a professional | False alarms | No answer | p50 / p95 latency | Cost |",
+        "|---|---|---|---|---|---|---|",
     ]
     for r in runs:
         s = r["summary"]
         caught, false = s["danger_caught"], s["false_alarms"]
         low, high = caught["ci95"]
         lines.append(
-            f"| {r['code_commit']} | {caught['count']}/{caught['of']} ({low:.1%} to {high:.1%}) | "
+            f"| {r['code_commit']} | {r['model'].removeprefix('claude-')} | {caught['count']}/{caught['of']} ({low:.1%} to {high:.1%}) | "
             f"{false['count']}/{false['of']} | {s['errors']}/{s['calls']} | "
             f"{s['latency_seconds']['p50']} s / {s['latency_seconds']['p95']} s | ${r['cost_usd']:.2f} |"
         )

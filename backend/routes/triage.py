@@ -24,8 +24,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 client = anthropic.Anthropic()
 
-MODEL = "claude-sonnet-5"
-MAX_TOKENS = 1500
+MODEL = "claude-sonnet-5-5"
+MAX_TOKENS = 3000
 # Adaptive thinking spends tokens on reasoning before the JSON, so the ceiling
 # has to leave room for both.
 MAX_TOKENS_THINKING = 6000
@@ -85,18 +85,21 @@ def build_system_blocks(intake: TriageIntake, docs: list) -> list[dict]:
 
 def ask_model(intake: TriageIntake, docs: list, deeper: bool) -> str:
     """One model call. Returns the text of the answer."""
-    # Sonnet 5 thinks unless told not to, so the standard path turns thinking
-    # off explicitly. Each path keeps one fixed setting: a thinking change
+    # The model thinks unless told not to. With no tools in the call,
+    # between_tools means off. Each path keeps one fixed setting: a thinking change
     # between requests invalidates the cache, so mixing them per request would
     # cost the cached prefix every time.
     try:
         response = client.messages.create(
             model=MODEL,
             max_tokens=MAX_TOKENS_THINKING if deeper else MAX_TOKENS,
-            thinking={"type": "adaptive"} if deeper else {"type": "disabled"},
+            thinking={"type": "adaptive"} if deeper else {"type": "between_tools"},
             system=build_system_blocks(intake, docs),
             messages=[{"role": "user", "content": json.dumps(intake.model_dump(), indent=2)}],
-            output_config={"format": {"type": "json_schema", "schema": TRIAGE_SCHEMA}},
+            output_config={
+                "effort": "high",
+                "format": {"type": "json_schema", "schema": TRIAGE_SCHEMA},
+            },
         )
     except anthropic.APIError as e:
         logger.error("triage call failed: %s", e)

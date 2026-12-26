@@ -76,7 +76,7 @@ export default function SafetyPage() {
             <blockquote className="safety-example__question">{example.question}</blockquote>
             <div className="safety-example__answers">
               <Answer title="Before the safety rule" passed={false} text={example.before} />
-              <Answer title="Stay now" passed text={example.after} />
+              <Answer title="With the safety rule" passed text={example.after} />
             </div>
             <p className="safety-page__note">
               These are saved answers to made-up questions, shown word for word.
