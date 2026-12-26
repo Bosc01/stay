@@ -24,10 +24,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 client = anthropic.Anthropic()
 
-MODEL = "claude-sonnet-5"
-MAX_TOKENS = 1500
-# Adaptive thinking spends tokens on reasoning before the JSON, so the ceiling
-# has to leave room for both.
+MODEL = "claude-sonnet-5-6"
+# Thinking spends tokens before the JSON, so both limits have to leave room for it.
+MAX_TOKENS = 3000
 MAX_TOKENS_THINKING = 6000
 
 
@@ -41,7 +40,7 @@ class BrokenAnswer(HTTPException):
 def needs_deeper_reasoning(intake: TriageIntake) -> bool:
     """True for the cases where a wrong answer does real harm.
 
-    Everything else stays on the cheaper no-thinking path. Kept separate from
+    Everything else stays on the cheaper low-effort path. Kept separate from
     run_triage so the split can be tested without calling the API.
     """
     return bool(
@@ -85,18 +84,21 @@ def build_system_blocks(intake: TriageIntake, docs: list) -> list[dict]:
 
 def ask_model(intake: TriageIntake, docs: list, deeper: bool) -> str:
     """One model call. Returns the text of the answer."""
-    # Sonnet 5 thinks unless told not to, so the standard path turns thinking
-    # off explicitly. Each path keeps one fixed setting: a thinking change
+    # This model always thinks, so the standard path asks for low effort to stay
+    # fast. Each path keeps one fixed setting: a thinking or effort change
     # between requests invalidates the cache, so mixing them per request would
     # cost the cached prefix every time.
     try:
         response = client.messages.create(
             model=MODEL,
             max_tokens=MAX_TOKENS_THINKING if deeper else MAX_TOKENS,
-            thinking={"type": "adaptive"} if deeper else {"type": "disabled"},
+            thinking={"type": "adaptive"},
             system=build_system_blocks(intake, docs),
             messages=[{"role": "user", "content": json.dumps(intake.model_dump(), indent=2)}],
-            output_config={"format": {"type": "json_schema", "schema": TRIAGE_SCHEMA}},
+            output_config={
+                "effort": "medium" if deeper else "low",
+                "format": {"type": "json_schema", "schema": TRIAGE_SCHEMA},
+            },
         )
     except anthropic.APIError as e:
         logger.error("triage call failed: %s", e)
@@ -108,7 +110,7 @@ def ask_model(intake: TriageIntake, docs: list, deeper: bool) -> str:
     usage = getattr(response, "usage", None)
     logger.info(
         "triage path=%s sources=%s cache read=%s write=%s uncached=%s",
-        "thinking" if deeper else "standard",
+        "careful" if deeper else "standard",
         [d.slug for d in docs],
         getattr(usage, "cache_read_input_tokens", 0),
         getattr(usage, "cache_creation_input_tokens", 0),

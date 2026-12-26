@@ -13,8 +13,9 @@ from safety import LEAD, SAFETY_CHECK, raised_flags
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-sonnet-5"
-MAX_TOKENS = 1000
+MODEL = "claude-sonnet-5-6"
+# Thinking counts toward this limit, and this model always thinks a little.
+MAX_TOKENS = 2500
 
 SAFETY_RULES = (
     "Fill in safety_check before you write the answer. Owners often mention the most serious "
@@ -55,10 +56,10 @@ def _ask(client, system: str, content: str) -> dict:
     response = client.messages.create(
         model=MODEL,
         max_tokens=MAX_TOKENS,
-        thinking={"type": "disabled"},
+        thinking={"type": "adaptive"},
         system=f"{system}\n\n{SAFETY_RULES}",
         messages=[{"role": "user", "content": content}],
-        output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
     )
     text = next((b.text for b in response.content if getattr(b, "type", None) == "text"), "")
     try:

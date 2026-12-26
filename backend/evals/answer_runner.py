@@ -22,10 +22,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+from answers import MODEL
 from evals.answer_cases import ANSWER_CASES, AnswerCase
 from evals.runner import RESULTS_DIR, MeteredClient, _commit, _first_sentence, _percentile, _rate, cost_usd
 
-MODEL = "claude-sonnet-5"
 REPEATS = 3
 WORKERS = 4
 README = Path(__file__).resolve().parents[2] / "README.md"
