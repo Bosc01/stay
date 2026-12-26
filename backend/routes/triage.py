@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 client = anthropic.Anthropic()
 
-MODEL = "claude-sonnet-5-6"
+MODEL = "claude-sonnet-5-5"
 # Thinking spends tokens before the JSON, so both limits have to leave room for it.
 MAX_TOKENS = 3000
 MAX_TOKENS_THINKING = 6000
@@ -92,11 +92,11 @@ def ask_model(intake: TriageIntake, docs: list, deeper: bool) -> str:
         response = client.messages.create(
             model=MODEL,
             max_tokens=MAX_TOKENS_THINKING if deeper else MAX_TOKENS,
-            thinking={"type": "adaptive"},
+            thinking={"type": "adaptive"} if deeper else {"type": "between_tools"},
             system=build_system_blocks(intake, docs),
             messages=[{"role": "user", "content": json.dumps(intake.model_dump(), indent=2)}],
             output_config={
-                "effort": "medium" if deeper else "low",
+                "effort": "high",
                 "format": {"type": "json_schema", "schema": TRIAGE_SCHEMA},
             },
         )
