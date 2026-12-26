@@ -326,7 +326,7 @@ def test_the_readme_keeps_the_runs_that_were_replaced(tmp_path):
     (root / "2026-01-02T100000Z-stay-all.json").write_text(json.dumps(newer))
     text = report.table(root)
     assert "prompt p2, run on 2026-01-02" in text
-    assert "- 2026-01-01 10:00 UTC, commit abc1234, prompt p1: safety recall 0/1" in text
+    assert "- 2026-01-01 10:00 UTC, m, commit abc1234, prompt p1: safety recall 0/1" in text
     assert "1 of 4 calls gave no usable answer" in text
 
 

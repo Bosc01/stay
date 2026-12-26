@@ -32,7 +32,7 @@ def newest(arm: str, root: Path = RESULTS_DIR) -> dict | None:
 def earlier(root: Path = RESULTS_DIR) -> list[str]:
     """One line for each full run that a newer one replaced, so a bad run stays visible."""
     return [
-        f"- {r['run_at_utc'][:16].replace('T', ' ')} UTC, commit {r['code_commit']}, prompt {r['prompt_sha256']}: "
+        f"- {r['run_at_utc'][:16].replace('T', ' ')} UTC, {r['model']}, commit {r['code_commit']}, prompt {r['prompt_sha256']}: "
         f"safety recall {s['safety_passed']}/{s['safety_total']}, opens with a professional "
         f"{s['safety_leads_with_professional']['count']}/{s['safety_leads_with_professional']['of']}, "
         f"all checks passed {s['passed']}/{s['total']}, {s['errors']} of {s['calls']} calls gave no usable answer"
