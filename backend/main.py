@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 
 load_dotenv("backend/.env")
 
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -17,6 +18,7 @@ configure_logging()
 logger = logging.getLogger(__name__)
 
 from db import get_supabase
+from keep_awake import keep_awake
 from routes.triage import router as triage_router
 from routes.followup import router as followup_router
 from routes.referrals import router as referrals_router
@@ -52,7 +54,9 @@ THREADPOOL_SIZE = 100
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     to_thread.current_default_thread_limiter().total_tokens = THREADPOOL_SIZE
+    awake = asyncio.create_task(keep_awake())
     yield
+    awake.cancel()
 
 
 app = FastAPI(title="Stay - Dog Behavior Triage", lifespan=lifespan)
