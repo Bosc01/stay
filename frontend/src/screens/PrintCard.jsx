@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter.jsx";
 import logoUrl from "../assets/stay-logo.png";
 
-const QR_SCRIPT = "https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js";
 const SITE_DISPLAY = "trystay.org";
 
 function slugifyShelterRef(name) {
@@ -23,49 +22,6 @@ function prettifyShelterName(slug) {
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
-}
-
-const QR_SCRIPT_ID = "print-card-qrcode-script";
-
-function loadQRCodeLib() {
-  return new Promise((resolve, reject) => {
-    if (typeof window === "undefined") {
-      reject(new Error("No window"));
-      return;
-    }
-    if (window.QRCode) {
-      resolve(window.QRCode);
-      return;
-    }
-    const existing = document.getElementById(QR_SCRIPT_ID);
-    if (existing) {
-      const finish = () => {
-        if (window.QRCode) resolve(window.QRCode);
-        else reject(new Error("QRCode global missing"));
-      };
-      if (existing.getAttribute("data-loaded") === "1") {
-        finish();
-        return;
-      }
-      existing.addEventListener("load", () => {
-        existing.setAttribute("data-loaded", "1");
-        finish();
-      });
-      existing.addEventListener("error", () => reject(new Error("QR script failed")));
-      return;
-    }
-    const s = document.createElement("script");
-    s.id = QR_SCRIPT_ID;
-    s.src = QR_SCRIPT;
-    s.async = true;
-    s.onload = () => {
-      s.setAttribute("data-loaded", "1");
-      if (window.QRCode) resolve(window.QRCode);
-      else reject(new Error("QRCode global missing"));
-    };
-    s.onerror = () => reject(new Error("Could not load QR code library"));
-    document.head.appendChild(s);
-  });
 }
 
 export default function PrintCard() {
@@ -94,37 +50,21 @@ export default function PrintCard() {
     let cancelled = false;
     setQrError(null);
     setQrDataUrl("");
-    (async () => {
-      try {
-        const QRCode = await loadQRCodeLib();
-        if (cancelled || !QRCode?.toDataURL) {
-          if (!cancelled && !QRCode?.toDataURL) {
-            setQrError("QR library unavailable.");
-          }
-          return;
-        }
-        await new Promise((resolve, reject) => {
-          QRCode.toDataURL(
-            referralUrl,
-            {
-              width: 200,
-              margin: 2,
-              color: { dark: "#111111", light: "#ffffff" },
-            },
-            (err, url) => {
-              if (err) reject(err);
-              else resolve(url);
-            }
-          );
-        }).then((url) => {
-          if (!cancelled) setQrDataUrl(url);
-        });
-      } catch (e) {
-        if (!cancelled) {
-          setQrError(e?.message || "Could not create QR code.");
-        }
-      }
-    })();
+    // Only this page needs the library, so it loads here.
+    import("qrcode")
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(referralUrl, {
+          width: 200,
+          margin: 2,
+          color: { dark: "#111111", light: "#ffffff" },
+        })
+      )
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrError("Could not create QR code.");
+      });
     return () => {
       cancelled = true;
     };

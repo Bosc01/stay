@@ -1,11 +1,13 @@
 """Routes that take no auth must not hand out owner data. No network, no Supabase."""
 
 import json
+from pathlib import Path
 
 import pytest
 
 import routes.followup as followup
 import routes.profile as profile
+import routes.stories as stories
 
 STORED_SESSION = {
     "id": "abc-123",
@@ -87,3 +89,35 @@ def test_cors_answers_only_listed_origins(client, monkeypatch):
 
     monkeypatch.setenv("ALLOWED_ORIGINS", " https://preview.example/ , https://www.trystay.org")
     assert allowed_origins() == ["https://preview.example", "https://www.trystay.org"]
+
+
+def test_a_story_that_is_not_public_stays_private(client, monkeypatch):
+    filters = []
+
+    class StoryQuery:
+        data = []
+
+        def eq(self, column, value):
+            filters.append((column, value))
+            return self
+
+        def __getattr__(self, _name):
+            return lambda *a, **k: self
+
+    monkeypatch.setattr(stories, "get_supabase", lambda: type("DB", (), {"table": lambda s, n: StoryQuery()})())
+
+    for path in ("/stories/recent", "/stories/similar?behavior_classification=Barking"):
+        filters.clear()
+        assert client.get(path).status_code == 200
+        assert ("is_public", True) in filters
+
+
+def test_the_site_may_only_talk_to_its_own_server():
+    """The content policy and the build have to name the same server."""
+    frontend = Path(__file__).resolve().parents[2] / "frontend"
+    server = (frontend / ".env.production").read_text().split("=", 1)[1].strip()
+    headers = json.loads((frontend / "vercel.json").read_text())["headers"][0]["headers"]
+    policy = next(h["value"] for h in headers if h["key"] == "Content-Security-Policy")
+    rules = {rule.split()[0]: rule.split()[1:] for rule in policy.split("; ")}
+    assert rules["connect-src"] == ["'self'", "data:", server]
+    assert rules["script-src"] == ["'self'"]

@@ -12,3 +12,9 @@ begin
   end loop;
 end;
 $$;
+
+-- A second lock. Supabase lets the public roles select from new tables by default, so
+-- a policy added by mistake would open a table. Only the backend reads this database,
+-- and the service role key is not affected.
+revoke all on all tables in schema public from anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
