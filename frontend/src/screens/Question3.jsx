@@ -198,9 +198,8 @@ export default function Question3({
               aria-describedby={triedMissing ? "tried-error tried-hint" : "tried-hint"}
               aria-invalid={triedMissing ? "true" : undefined}
             />
-            {/* The shake is the visible version of this message. */}
             {triedMissing ? (
-              <p id="tried-error" className="visually-hidden">
+              <p id="tried-error" className="error-text">
                 Please tell us what you have tried so far.
               </p>
             ) : null}

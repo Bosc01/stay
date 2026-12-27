@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ProgressBar from "../components/ProgressBar.jsx";
 import OptionButton from "../components/OptionButton.jsx";
+import { scrollToId } from "../utils/scrollToId.js";
 
 const TRIGGERS = [
   "Strangers or visitors",
@@ -31,11 +32,13 @@ export default function Question2({ intake, update, setScreen, currentStep }) {
   const handleNext = () => {
     if (selectedCount === 0) {
       setTriggersError("Select at least one trigger.");
+      scrollToId("triggers-error");
       return;
     }
     setTriggersError("");
     if (!intake.duration) {
       setDurationError("Please select how long this has been going on.");
+      scrollToId("duration-error");
       return;
     }
     setDurationError("");
@@ -121,7 +124,7 @@ export default function Question2({ intake, update, setScreen, currentStep }) {
             ))}
           </div>
           {durationError ? (
-            <p className="error-text" role="alert">{durationError}</p>
+            <p id="duration-error" className="error-text" role="alert">{durationError}</p>
           ) : null}
         </div>
       </div>

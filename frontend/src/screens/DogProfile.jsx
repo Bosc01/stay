@@ -12,6 +12,7 @@ import {
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import { getProfileSessionIds } from "../profileHistory.js";
 import SiteFooter from "../components/SiteFooter.jsx";
+import usePageTitle from "../utils/usePageTitle.js";
 
 const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
 // The API stores only these, so check here and give a readable message.
@@ -54,6 +55,7 @@ function formatShortDate(iso) {
 }
 
 export default function DogProfile() {
+  usePageTitle("Dog profile");
   const { sessionId } = useParams();
   const [session, setSession] = useState(null);
   const [historyRows, setHistoryRows] = useState([]);

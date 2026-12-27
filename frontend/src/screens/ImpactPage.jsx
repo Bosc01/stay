@@ -4,8 +4,10 @@ import { fetchImpactPublic } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
+import usePageTitle from "../utils/usePageTitle.js";
 
 export default function ImpactPage() {
+  usePageTitle("What we know so far");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 

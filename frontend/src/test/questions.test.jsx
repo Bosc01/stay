@@ -18,7 +18,7 @@ test("question 1 labels its fields and shows one selected behavior", async () =>
 
   expect(progress()).toHaveAttribute("aria-valuetext", "Question 1 of 3");
   expect(screen.getByLabelText("What's your dog's name?")).toBeInTheDocument();
-  expect(screen.getByRole("group", { name: "Owner experience" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Your experience with dogs (optional)" })).toBeInTheDocument();
 
   const behaviors = within(screen.getByRole("group", { name: "What's going on?" }));
   const barking = behaviors.getByRole("button", { name: /barking or whining/ });
