@@ -14,9 +14,9 @@ shelter partner has signed on yet.
 
 ## Why I built it
 
-28% of dog surrenders are driven by behavior issues, and most of those are
-fixable with early, plain advice. By the time an owner walks into a shelter, it
-is usually too late for that advice to help. I wanted something that reaches
+Behavior is the top reason that people give up a cat or dog at one US shelter: 28% of
+2,836 records from 2018 to 2023 ([Kisley et al., 2024](https://doi.org/10.3390/ani14172606)).
+By the time an owner walks into a shelter, advice may come too late. I wanted something that reaches
 them a few weeks earlier, for free, at the moment they start searching for
 help.
 
@@ -48,7 +48,7 @@ suggests peanut butter without one. The eval harness below checks the outcome. R
 ## Engineering notes
 
 - **Tests and CI.** 290 backend tests run on every push and pull request,
-  alongside 28 frontend tests and a build. The backend suite exists because of a bug that sat in
+  alongside 32 frontend tests and a build. The backend suite exists because of a bug that sat in
   production for months: a template placeholder meant the owner's experience
   and prior training never reached the AI prompt. A regression test now fails
   if any unfilled placeholder reaches the model, for any intake shape.

@@ -7,7 +7,7 @@ const SECTIONS = [
   {
     heading: "The problem",
     body:
-      "28% of dogs surrendered to shelters are given up because of behavioral issues. Most of those issues are fixable. The owners just did not have anyone to tell them that at the right moment. Stay is built for that moment: right after adoption, when the owner is scared and Googling at midnight.",
+      "Behavior is the top reason that people give up a cat or dog at one US shelter: 28% of 2,836 records from 2018 to 2023 (Kisley et al., Animals, 2024). An owner in that spot often has nobody to ask. Stay is built for that moment: right after adoption, when the owner is scared and Googling at midnight.",
   },
   {
     heading: "What it does",
