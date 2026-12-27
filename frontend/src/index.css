@@ -880,16 +880,9 @@ input[type="range"] {
 .q-pill-row {
   display: flex;
   gap: 8px;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
   padding: 2px 0 4px;
-  margin: 0 -22px;
-  padding-left: 22px;
-  padding-right: 22px;
 }
-
-.q-pill-row::-webkit-scrollbar { display: none; }
 
 .q-intensity-label {
   font-family: "Instrument Serif", Georgia, serif;

@@ -215,7 +215,7 @@ python -m evals.runner --baseline        # the same cases with a generic prompt
 python -m evals.report                   # write the README table from the results
 python -m evals.answer_runner            # the Ask page, the follow-up box, and the check-in
 cd ../frontend
-npm test                                 # 28 tests, all responses are fake
+npm test                                 # 32 tests, all responses are fake
 ```
 
 ## Author

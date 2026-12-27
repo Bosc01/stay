@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
+import usePageTitle from "../utils/usePageTitle.js";
 
 const AUSTIN_FOUND_PET = "https://www.austintexas.gov/animal-services/found-pet";
 const HUMANE_WORLD = "https://www.humaneworld.org/en/resources/how-safely-help-stray-animal";
@@ -48,6 +49,7 @@ const STEPS = [
 ];
 
 export default function FoundADog() {
+  usePageTitle("Found a dog?");
   return (
     <div className="app">
       <div className="app-frame">

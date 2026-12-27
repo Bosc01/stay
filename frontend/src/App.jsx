@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Landing from "./screens/Landing.jsx";
 import Question1 from "./screens/Question1.jsx";
 import Question2 from "./screens/Question2.jsx";
@@ -42,11 +42,20 @@ const INITIAL_INTAKE = {
 
 const IOS_INSTALL_BANNER_KEY = "stay_ios_install_banner_dismissed";
 
+/** The screen this history entry asks for, unless its answers are gone, as after a reload. */
+function screenToShow(wanted, intake, result) {
+  if (!SCREENS.includes(wanted)) return "landing";
+  if (wanted === "result" && !result) return "landing";
+  if ((wanted === "q2" || wanted === "q3") && !intake.behavior_type) return "landing";
+  return wanted;
+}
+
 export default function App() {
   const navigate = useNavigate();
-  const [screen, setScreen] = useState("landing");
+  const { state: entry, search } = useLocation();
   const [intake, setIntake] = useState(INITIAL_INTAKE);
   const [result, setResult] = useState(null);
+  const screen = screenToShow(entry?.screen, intake, result);
   const [showIosInstallBanner, setShowIosInstallBanner] = useState(false);
   const mainRef = useRef(null);
   const shownScreenRef = useRef(screen);
@@ -97,6 +106,17 @@ export default function App() {
     mainRef.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [screen]);
 
+  // Each screen is a history entry, so the browser's Back button goes one screen
+  // back instead of leaving the site.
+  const setScreen = (next) => {
+    if (next === screen) return;
+    if (entry?.from === next) {
+      navigate(-1);
+      return;
+    }
+    navigate({ pathname: "/", search }, { state: { screen: next, from: screen } });
+  };
+
   const update = (fields) => setIntake((prev) => ({ ...prev, ...fields }));
   const currentStep = SCREENS.indexOf(screen);
 
@@ -146,10 +166,7 @@ export default function App() {
           <button
             type="button"
             className="logo logo-mark-btn"
-            onClick={() => {
-              navigate("/");
-              setScreen("landing");
-            }}
+            onClick={() => setScreen("landing")}
             aria-label="Stay, home"
           >
             <StayHeaderLogo />

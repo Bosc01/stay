@@ -4,6 +4,7 @@ import { fetchShelterImpactStats, submitShelterInquiry } from "../api.js";
 import { sanitizeApiErrorMessage } from "../utils/sanitizeApiErrorMessage.js";
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
+import usePageTitle from "../utils/usePageTitle.js";
 
 const SITE_ORIGIN = "https://trystay.org";
 
@@ -18,6 +19,7 @@ function slugifyShelterRef(name) {
 }
 
 export default function ShelterPage() {
+  usePageTitle("For shelters");
   const [searchParams] = useSearchParams();
   const refParam = searchParams.get("ref");
 
@@ -214,7 +216,7 @@ export default function ShelterPage() {
                   2
                 </span>
                 <div className="shelter-step__body">
-                  <p className="shelter-step__headline">They get a free AI diagnosis</p>
+                  <p className="shelter-step__headline">They get a free AI behavior triage</p>
                   <p className="shelter-step__text">
                     In about 2 minutes they see what may be driving the behavior and one step
                     to try today.

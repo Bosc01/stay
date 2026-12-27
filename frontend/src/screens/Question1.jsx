@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ProgressBar from "../components/ProgressBar.jsx";
 import OptionButton from "../components/OptionButton.jsx";
+import { scrollToId } from "../utils/scrollToId.js";
 
 const BEHAVIOR_TYPES = [
   "Aggression (biting, growling, lunging)",
@@ -40,6 +41,7 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
     setDogNameError("");
     if (!intake.behavior_type) {
       setBehaviorError("Please select a behavior type.");
+      scrollToId("behavior-error");
       return;
     }
     setBehaviorError("");
@@ -76,6 +78,32 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
             {dogNameError}
           </p>
         ) : null}
+
+        <div className="q-field">
+          <p id="experience-label" className="field-label">
+            Your experience with dogs (optional)
+          </p>
+          <div className="q-pill-row" role="group" aria-labelledby="experience-label">
+            {OWNER_EXPERIENCE_OPTIONS.map((opt) => {
+              const selected = intake.owner_experience === opt;
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className={`option-btn option-btn--pill${selected ? " selected" : ""}`}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    update({
+                      owner_experience: selected ? null : opt,
+                    })
+                  }
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       <div className="q-section">
@@ -83,28 +111,6 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
         <p id="behavior-hint" className="subtitle">
           Select the behavior you&apos;re most concerned about.
         </p>
-
-        <p id="experience-label" className="field-label">Owner experience</p>
-        <div className="q-pill-row" role="group" aria-labelledby="experience-label">
-          {OWNER_EXPERIENCE_OPTIONS.map((opt) => {
-            const selected = intake.owner_experience === opt;
-            return (
-              <button
-                key={opt}
-                type="button"
-                className={`option-btn option-btn--pill${selected ? " selected" : ""}`}
-                aria-pressed={selected}
-                onClick={() =>
-                  update({
-                    owner_experience: selected ? null : opt,
-                  })
-                }
-              >
-                {opt}
-              </button>
-            );
-          })}
-        </div>
 
         <div className="q-field">
           <div
@@ -126,7 +132,7 @@ export default function Question1({ intake, update, setScreen, currentStep }) {
             ))}
           </div>
           {behaviorError ? (
-            <p className="error-text" role="alert">{behaviorError}</p>
+            <p id="behavior-error" className="error-text" role="alert">{behaviorError}</p>
           ) : null}
         </div>
 

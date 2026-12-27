@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter.jsx";
 import StayHeaderLogo from "../components/StayHeaderLogo.jsx";
+import usePageTitle from "../utils/usePageTitle.js";
 
 const SECTIONS = [
   {
@@ -31,6 +32,7 @@ const SECTIONS = [
 ];
 
 export default function CaseStudy() {
+  usePageTitle("How Stay was built");
   return (
     <div className="app">
       <div className="app-frame">

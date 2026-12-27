@@ -237,7 +237,7 @@ export default function TriageResult({
             tabIndex={-1}
           >
             {hasDogName
-              ? `${dogName} needs professional support before anything else.`
+              ? `${dogNameSentenceCase} needs professional support before anything else.`
               : "Your dog needs professional support before anything else."}
           </h1>
           <p id="red-gate-body" className="result-red-gate__body">

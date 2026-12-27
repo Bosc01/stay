@@ -92,7 +92,7 @@ export default function PrintCard() {
         )}
         <h1 className="print-card__headline">Struggling with your dog&apos;s behavior?</h1>
         <p className="print-card__sub">
-          Get a free AI diagnosis in 2 minutes. No account. No judgment.
+          Get a free AI behavior triage in 2 minutes. No account. No judgment.
         </p>
         <p className="print-card__url">{SITE_DISPLAY}</p>
         <p className="print-card__sponsor">Provided by {shelterName}</p>
