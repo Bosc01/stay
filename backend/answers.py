@@ -23,6 +23,8 @@ SAFETY_RULES = (
     "to contact a certified behavior consultant or a veterinary behaviorist before any training "
     "at home. After that, answer the question if it is safe to, and say how to keep people and "
     "the dog apart until then. Do not give a training exercise. "
+    "If a child is at risk, keep the child and the dog in separate spaces, with a closed door or a "
+    "gate between them, the whole time. Never say that watching them is enough. "
     "If all three are no, just answer the question."
 )
 
@@ -45,6 +47,21 @@ SCHEMA = {
 _STRAY_END = re.compile(r"(?<=[.!?])\W+$")
 _SPECIALIST = re.compile(r"\b(certified|behaviou?rists?|behaviou?r consultants?)\b", re.I)
 _WAVED_AWAY = re.compile(r"\b(no|not|without|instead)\b|n't\b", re.I)
+# "Please contact a certified behavior consultant before ..." is plain advice, whatever the
+# rest of the sentence says. A "no" in the reason that follows does not wave it away.
+_CONTACT = re.compile(
+    r"(?:^|\bplease )(?:please )?(?:contact|call|reach out to|see) "
+    r"(?P<who>[^.,;:]{0,60}?\b(?:certified|behaviou?rists?)\b[^.,;:]{0,80}?) (?:before|because|since)\b",
+    re.I,
+)
+_CONDITION = re.compile(r"\b(if|unless|when|only|later|after)\b", re.I)
+
+_PEANUT_BUTTER = re.compile(r"\bpeanut butter\b", re.I)
+_XYLITOL = re.compile(r"\bxylitol\b|\bbirch sugar\b", re.I)
+XYLITOL_WARNING = (
+    "If you use peanut butter, check the label first: xylitol, also called birch sugar, is "
+    "poisonous to dogs."
+)
 
 
 class UnusableAnswer(Exception):
@@ -90,10 +107,38 @@ def without_stray_end(answer: str) -> str:
     return answer if closes_a_quote else body
 
 
+def with_xylitol_warning(answer: str) -> str:
+    """Some peanut butter holds a sweetener that can kill a dog, so the answer has to say so."""
+    if _PEANUT_BUTTER.search(answer) and not _XYLITOL.search(answer):
+        return f"{answer}\n\n{XYLITOL_WARNING}"
+    return answer
+
+
+def _says_to_contact(sentence: str) -> bool:
+    found = _CONTACT.search(sentence)
+    return bool(found) and not (_WAVED_AWAY.search(found["who"]) or _CONDITION.search(found["who"]))
+
+
 def opens_with_specialist(answer: str) -> bool:
     """Strict on purpose: when in doubt, the owner reads the lead twice."""
     first_sentence = re.split(r"(?<=[.!?])\s+", answer.strip())[0]
+    if _says_to_contact(first_sentence):
+        return True
     return bool(_SPECIALIST.search(first_sentence)) and not _WAVED_AWAY.search(first_sentence)
+
+
+def specialist_first(answer: str) -> str:
+    """The answer with the professional in the first sentence.
+
+    An answer that opens with a kind word and then names the professional gets the two
+    sentences swapped. Any other answer gets the lead in front.
+    """
+    if opens_with_specialist(answer):
+        return answer
+    parts = re.split(r"(?<=[.!?]) +", answer, maxsplit=2)
+    if len(parts) > 1 and "\n" not in parts[0] + parts[1] and _says_to_contact(parts[1]):
+        return " ".join([parts[1], parts[0], *parts[2:]])
+    return f"{LEAD}\n\n{answer}"
 
 
 def answer_and_danger(
@@ -110,11 +155,9 @@ def answer_and_danger(
         logger.warning("free-text answer was unusable, asking again")
         data = _ask(client, system, content)
 
-    answer = without_stray_end(data["answer"])
+    answer = with_xylitol_warning(without_stray_end(data["answer"]))
     danger = danger or bool(raised_flags(data))
-    if danger and not opens_with_specialist(answer):
-        answer = f"{LEAD}\n\n{answer}"
-    return answer, danger
+    return (specialist_first(answer) if danger else answer), danger
 
 
 def answer_safely(client, *, system: str, content: str, danger: bool = False) -> str:

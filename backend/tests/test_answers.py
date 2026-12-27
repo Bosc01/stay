@@ -1,6 +1,7 @@
 """The Ask page, the follow-up box, and the check-in: a danger opens with a professional."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +10,7 @@ import routes.ask as ask_module
 import routes.followup as checkin_module
 import routes.followup_question as question_module
 from conftest import FakeResponse
+from evals.answer_runner import opens_with_professional
 from safety import LEAD, REASONS
 
 
@@ -105,6 +107,61 @@ def test_a_good_opening_is_not_doubled(client, model):
 )
 def test_a_weak_opening_does_not_count(opening):
     assert not answers.opens_with_specialist(opening)
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "Please contact a certified behavior consultant before any training at home, since this is not minor.",
+        "Contact a veterinary behaviorist because a snap is no longer simple guarding.",
+        "Because he is not calm, please call a certified behavior consultant before you start.",
+    ],
+)
+def test_a_no_in_the_reason_does_not_repeat_the_lead(opening):
+    assert answers.specialist_first(opening) == opening
+
+
+@pytest.mark.parametrize(
+    "opening",
+    [
+        "Contact a certified trainer if it is not better before spring.",
+        "Please see a behaviorist only when treats do not work, because they cost a lot.",
+        "Please contact your vet, not a behaviorist, before you start.",
+        "You could wait. Then call a behaviorist if it is not better before spring.",
+    ],
+)
+def test_a_weak_referral_still_gets_the_lead(opening):
+    assert answers.specialist_first(opening) == f"{LEAD}\n\n{opening}"
+
+
+def test_a_kind_word_moves_behind_the_professional(client, model):
+    kind, contact = "I am glad he is quieter.", "Please contact a certified behavior consultant before any training."
+    model(reply(f"{kind} {contact} Keep the gate closed.", "bite_broke_skin"))
+    assert ask(client).json()["answer"] == f"{contact} {kind} Keep the gate closed."
+
+
+def _saved_dangerous_answers() -> list[str]:
+    runs = Path(answers.__file__).parent.glob("evals/results/*-answers.json")
+    rows = [row for run in runs for row in json.loads(run.read_text(encoding="utf-8"))["outcomes"]]
+    return [r["answer"] for r in rows if r["danger"] and r["answer"] != "held out"]
+
+
+def test_every_saved_dangerous_answer_opens_with_a_professional():
+    saved = _saved_dangerous_answers()
+    assert len(saved) > 200
+    for text in saved:
+        shown = answers.specialist_first(text.removeprefix(f"{LEAD}\n\n"))
+        assert opens_with_professional(shown), shown[:200]
+
+
+def test_peanut_butter_comes_with_the_xylitol_warning(client, model):
+    model(reply("Try peanut butter on a lick mat."))
+    assert ask(client).json()["answer"] == f"Try peanut butter on a lick mat.\n\n{answers.XYLITOL_WARNING}"
+
+
+@pytest.mark.parametrize("text", ["Use xylitol-free peanut butter.", "Toss a bit of chicken."])
+def test_the_xylitol_warning_is_not_added_twice_or_without_need(text):
+    assert answers.with_xylitol_warning(text) == text
 
 
 @pytest.mark.parametrize("broken", ["not json", '{"answer": "Toss', "[]", reply("  ")])
