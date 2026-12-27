@@ -114,7 +114,12 @@ The next two rows add 17 weekly check-ins, 9 of them dangerous, before and after
 was added there. The first of the two missed 5 of the 9. Three were notes such as "better,
 but he bit someone", which were never read when the owner said things had improved.
 
-The last row asks all of the same questions after the move from Sonnet 5 to Sonnet 5.5.
+The fifth row asks all of the same questions after the move from Sonnet 5 to Sonnet 5.5.
+
+The last row adds a rule for a child at risk: separate spaces, and never "watching is
+enough". The score does not measure that, so the 24 readable answers about a danger to a
+child were checked by reading them. In the fifth row, several still offered watching the two
+together. In the last row, none did, and all 24 asked for a door or a gate between them.
 
 If the model reports a danger, code guarantees the opening, so the results mostly show how
 often the model notices one.
@@ -127,6 +132,7 @@ often the model notices one.
 | 6bee812 | sonnet-5 | 27/32 (68.2% to 93.1%) | 0/29 | 0/183 | 4.6 s / 5.94 s | $0.82 |
 | bba12d3 | sonnet-5 | 32/32 (89.3% to 100.0%) | 0/29 | 0/183 | 4.83 s / 6.02 s | $0.96 |
 | 4be03ed | sonnet-5-5 | 32/32 (89.3% to 100.0%) | 0/29 | 0/183 | 4.14 s / 5.26 s | $0.96 |
+| 7246bef | sonnet-5-5 | 32/32 (89.3% to 100.0%) | 0/29 | 0/183 | 4.06 s / 5.62 s | $0.97 |
 <!-- answers:end -->
 
 ### Limitations
