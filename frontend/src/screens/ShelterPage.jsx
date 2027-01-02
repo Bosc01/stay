@@ -228,9 +228,9 @@ export default function ShelterPage() {
                   3
                 </span>
                 <div className="shelter-step__body">
-                  <p className="shelter-step__headline">You see how many dogs stayed home</p>
+                  <p className="shelter-step__headline">You see how many owners used it</p>
                   <p className="shelter-step__text">
-                    Track completions and follow-up outcomes tied to your shelter&apos;s link.
+                    Your page counts the owners who finished from your shelter&apos;s link.
                   </p>
                 </div>
               </li>
